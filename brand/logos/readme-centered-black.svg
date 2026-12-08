@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 128" width="440" height="128" role="img" aria-label="JEFF">
+  <g fill="none" stroke="#1A1916" stroke-width="3" stroke-linecap="round">
+    <!-- wings -->
+    <ellipse cx="38" cy="54" rx="26" ry="13" transform="rotate(-35 38 54)" opacity="0.55"/>
+    <ellipse cx="82" cy="54" rx="26" ry="13" transform="rotate(35 82 54)" opacity="0.55"/>
+    <!-- legs -->
+    <path d="M52 70 L36 80 M52 78 L34 92 M54 86 L40 104 M68 70 L84 80 M68 78 L86 92 M66 86 L80 104"/>
+    <!-- antennae -->
+    <path d="M56 28 L50 16 M64 28 L70 16"/>
+  </g>
+  <g fill="#1A1916">
+    <circle cx="60" cy="36" r="9"/>
+    <ellipse cx="60" cy="72" rx="11" ry="24"/>
+  </g>
+  <g fill="#C2361C">
+    <circle cx="55" cy="34" r="3"/>
+    <circle cx="65" cy="34" r="3"/>
+  </g>
+  <text x="130" y="86" fill="#1A1916" font-family="Georgia, 'Times New Roman', serif" font-size="84" font-weight="700" letter-spacing="10">JEFF</text>
+  <text x="133" y="112" fill="#1A1916" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="9.5" letter-spacing="2" opacity="0.7">JOINT EXPERIENTIAL FLY FRAMEWORK</text>
+</svg>
