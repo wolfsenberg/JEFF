@@ -24,14 +24,18 @@ wiring, and results are published whether the fly wins or loses.
 - [x] Skills: `/jeff-log`, `/jeff-recall`, `/jeff-status` (Claude Code + Codex)
 - [x] 20 tests passing
 
-## Phase 2: mushroom body (next)
+## Phase 2: mushroom body ✅ built and measured
 
-- [ ] Verify and download (with consent) FlyWire v783 cell-type annotations; record source, license and checksum
-- [ ] Extract the PN → KC → MBON / DAN subgraph from `2025_Connectivity_783.parquet` (download with consent, keep outside git)
-- [ ] Local text embedding model (small, runs on CPU or a 6 GB laptop GPU), projected onto PN channels: the "smell" of a note
-- [ ] KC fingerprint = top-k KC activation through the real PN→KC weights (sparse, ~5%)
-- [ ] `jeff recall --engine fly|fts|hybrid`; benchmark vs FTS, plain embeddings and shuffled-wiring control
-- [ ] 30+ synthetic labeled queries: Recall@5, MRR@5, abstention, latency
+- [x] FlyWire v783 cell types (flywire_annotations v3.2.0) and connectivity (fly-brain @72b04ce): pinned, SHA-256 verified, downloaded by `jeff brain download`, kept outside git
+- [x] `jeff brain build`: PN→KC (27,848 connections), KC→MBON, DAN→KC and APL wiring extracted in ~3 s
+- [x] KC fingerprint through the real PN→KC synapse counts, KC input normalisation, top-k inhibition, habituation weighting
+- [x] `jeff recall --engine fts|fly|hybrid`; SQLite-cached fingerprints
+- [x] `jeff lab`: 935 synthetic memories, 49 labelled queries (dev/test split), 5 shuffled-wiring seeds
+- [x] Result: real wiring ≈ shuffled wiring; keyword search best; hybrid slightly below keyword. Default stays `fts`.
+- [x] 32 tests passing (synthetic circuit + one real-circuit check)
+- [ ] Not done: a local embedding model as the "smell" encoder (would test paraphrase recall, where words do not overlap)
+- [ ] Known limit: with a handful of notes the fly engine abstains (habituation needs a populated journal)
+- [ ] Known limit: `jeff lab` takes ~15 minutes (144 setting combinations in pure Python)
 
 ## Phase 3: learning and novelty
 
@@ -49,7 +53,6 @@ wiring, and results are published whether the fly wins or loses.
 ## Phase 5: showpieces and sync
 
 - [ ] `/jeff-sync`: owner-approved push to a private remote; no force push
-- [ ] `/jeff-lab`: public benchmark repo (synthetic data only)
 - [ ] `/jeff-scan`: profile brain-scan image from real runs
 - [ ] `/jeff-fly`: flygym (NeuroMechFly v2) virtual fly odor-navigation video
 
