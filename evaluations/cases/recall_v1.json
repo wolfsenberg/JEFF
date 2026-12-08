@@ -1,0 +1,944 @@
+{
+ "name": "recall_v1",
+ "description": "Synthetic memories for three fictional projects plus global preferences. No real data. Queries are split into dev (tuning allowed) and test (held out, reported only).",
+ "notes": [
+  {
+   "key": "a1",
+   "project": "atlas",
+   "type": "decision",
+   "title": "Use PostgreSQL for Atlas production",
+   "body": "Production runs on PostgreSQL 16 because we need row-level security and JSONB queries. SQLite stays for local tests.",
+   "tags": [
+    "database"
+   ]
+  },
+  {
+   "key": "a2",
+   "project": "atlas",
+   "type": "decision",
+   "title": "Atlas auth uses session cookies",
+   "body": "We chose HttpOnly session cookies over JWT in localStorage to reduce XSS token theft. Sessions expire after 12 hours.",
+   "tags": [
+    "auth",
+    "security"
+   ]
+  },
+  {
+   "key": "a3",
+   "project": "atlas",
+   "type": "lesson",
+   "title": "Migrations must be reversible",
+   "body": "A migration that dropped a column could not be rolled back during the March release. Every migration now needs a down step and a dry run on a copy of production.",
+   "tags": [
+    "database",
+    "release"
+   ]
+  },
+  {
+   "key": "a4",
+   "project": "atlas",
+   "type": "fact",
+   "title": "Atlas frontend is Next.js with Tailwind",
+   "body": "The web client is a Next.js app router project styled with Tailwind CSS, deployed as static pages plus server actions.",
+   "tags": [
+    "frontend"
+   ]
+  },
+  {
+   "key": "a5",
+   "project": "atlas",
+   "type": "task",
+   "title": "Add rate limiting to the Atlas login endpoint",
+   "body": "Brute-force attempts were seen in logs. Limit login to 5 tries per minute per IP and per account.",
+   "tags": [
+    "security"
+   ]
+  },
+  {
+   "key": "a6",
+   "project": "atlas",
+   "type": "lesson",
+   "title": "Cache invalidation bug in product pages",
+   "body": "Stale prices were shown because the CDN cached product pages for a day. Purge the CDN on price change events instead of relying on TTL.",
+   "tags": [
+    "caching"
+   ]
+  },
+  {
+   "key": "a7",
+   "project": "atlas",
+   "type": "decision",
+   "title": "Emails are sent through a background queue",
+   "body": "Password reset and receipt emails go through a Redis-backed job queue so slow SMTP never blocks a web request.",
+   "tags": [
+    "email",
+    "queue"
+   ]
+  },
+  {
+   "key": "a8",
+   "project": "atlas",
+   "type": "fact",
+   "title": "Atlas staging deploys from the develop branch",
+   "body": "Every push to develop deploys to staging automatically; production deploys need a tagged release from main.",
+   "tags": [
+    "deploy"
+   ]
+  },
+  {
+   "key": "a9",
+   "project": "atlas",
+   "type": "prompt",
+   "title": "Prompt for reviewing Atlas pull requests",
+   "body": "Review this diff for security holes, missing tests and breaking API changes. List findings by severity with file and line.",
+   "tags": [
+    "review"
+   ]
+  },
+  {
+   "key": "a10",
+   "project": "atlas",
+   "type": "lesson",
+   "title": "Timezone bug in invoice dates",
+   "body": "Invoices showed the wrong day for customers in Asia because dates were formatted in server time. Store UTC and format in the customer's timezone.",
+   "tags": [
+    "dates"
+   ]
+  },
+  {
+   "key": "a11",
+   "project": "atlas",
+   "type": "decision",
+   "title": "Feature flags live in the database",
+   "body": "Feature toggles are rows in a flags table with per-tenant overrides, so product managers can switch features without a deploy.",
+   "tags": [
+    "flags"
+   ]
+  },
+  {
+   "key": "a12",
+   "project": "atlas",
+   "type": "task",
+   "title": "Upgrade Atlas to Node 24",
+   "body": "Node 20 reaches end of life; upgrade the runtime and check the image processing library still builds.",
+   "tags": [
+    "maintenance"
+   ]
+  },
+  {
+   "key": "b1",
+   "project": "borealis",
+   "type": "decision",
+   "title": "Borealis robot uses ROS 2 Jazzy",
+   "body": "The mobile robot stack moved from ROS 1 Noetic to ROS 2 Jazzy for better real-time support and long-term maintenance.",
+   "tags": [
+    "ros"
+   ]
+  },
+  {
+   "key": "b2",
+   "project": "borealis",
+   "type": "lesson",
+   "title": "Lidar drops frames on a weak USB hub",
+   "body": "The lidar lost packets when it shared a passive USB hub with the camera. Give the lidar its own powered port.",
+   "tags": [
+    "hardware",
+    "lidar"
+   ]
+  },
+  {
+   "key": "b3",
+   "project": "borealis",
+   "type": "fact",
+   "title": "Borealis battery lasts about 90 minutes",
+   "body": "With the arm idle the 24 V pack gives roughly 90 minutes of driving; docking should start at 20 percent charge.",
+   "tags": [
+    "power"
+   ]
+  },
+  {
+   "key": "b4",
+   "project": "borealis",
+   "type": "decision",
+   "title": "Navigation uses Nav2 with a costmap from lidar",
+   "body": "Path planning uses Nav2 with the smac planner; obstacles come from a lidar costmap, the depth camera only adds a voxel layer.",
+   "tags": [
+    "navigation"
+   ]
+  },
+  {
+   "key": "b5",
+   "project": "borealis",
+   "type": "task",
+   "title": "Calibrate the arm camera extrinsics",
+   "body": "Grasps miss by a few centimetres. Re-run hand-eye calibration with the checkerboard and update the URDF transform.",
+   "tags": [
+    "calibration"
+   ]
+  },
+  {
+   "key": "b6",
+   "project": "borealis",
+   "type": "lesson",
+   "title": "Motor controller resets under current spikes",
+   "body": "The drive controller browned out when both wheels stalled. Added a current limit in firmware and a bigger capacitor on the supply.",
+   "tags": [
+    "hardware",
+    "motors"
+   ]
+  },
+  {
+   "key": "b7",
+   "project": "borealis",
+   "type": "decision",
+   "title": "Simulation runs in Gazebo Harmonic",
+   "body": "All navigation changes are tested in Gazebo Harmonic with the warehouse world before they touch the real robot.",
+   "tags": [
+    "simulation"
+   ]
+  },
+  {
+   "key": "b8",
+   "project": "borealis",
+   "type": "fact",
+   "title": "Borealis emergency stop is hardware wired",
+   "body": "The red e-stop cuts motor power through a relay, independent of software, and must be tested every week.",
+   "tags": [
+    "safety"
+   ]
+  },
+  {
+   "key": "b9",
+   "project": "borealis",
+   "type": "prompt",
+   "title": "Prompt for writing ROS 2 launch files",
+   "body": "Write a Python launch file that starts these nodes with parameters from YAML, uses namespaces and exposes use_sim_time.",
+   "tags": [
+    "ros"
+   ]
+  },
+  {
+   "key": "b10",
+   "project": "borealis",
+   "type": "lesson",
+   "title": "Clock drift broke sensor fusion",
+   "body": "Odometry and IMU timestamps drifted apart because one computer had no time sync. Run chrony on every board.",
+   "tags": [
+    "timing"
+   ]
+  },
+  {
+   "key": "c1",
+   "project": "cedar",
+   "type": "decision",
+   "title": "Cedar pipeline uses DuckDB for transforms",
+   "body": "Daily transforms run in DuckDB over Parquet files instead of a Spark cluster; the data fits on one machine.",
+   "tags": [
+    "data"
+   ]
+  },
+  {
+   "key": "c2",
+   "project": "cedar",
+   "type": "lesson",
+   "title": "Schema drift in the vendor CSV export",
+   "body": "The vendor renamed a column without notice and the load silently produced nulls. Validate the header and fail loudly.",
+   "tags": [
+    "validation"
+   ]
+  },
+  {
+   "key": "c3",
+   "project": "cedar",
+   "type": "fact",
+   "title": "Cedar jobs are scheduled with cron at 02:00",
+   "body": "The nightly ingest starts at 02:00 Manila time via cron on the analytics server and normally finishes by 03:30.",
+   "tags": [
+    "schedule"
+   ]
+  },
+  {
+   "key": "c4",
+   "project": "cedar",
+   "type": "decision",
+   "title": "Dashboards are built in Metabase",
+   "body": "Business dashboards use Metabase on top of the DuckDB output because non-engineers can edit questions themselves.",
+   "tags": [
+    "dashboards"
+   ]
+  },
+  {
+   "key": "c5",
+   "project": "cedar",
+   "type": "task",
+   "title": "Backfill sales data for 2025",
+   "body": "Q3 2025 sales are missing after the vendor outage. Re-run ingest for those weeks once the corrected files arrive.",
+   "tags": [
+    "backfill"
+   ]
+  },
+  {
+   "key": "c6",
+   "project": "cedar",
+   "type": "lesson",
+   "title": "Duplicate rows after retrying the ingest",
+   "body": "A retried job appended the same file twice. Loads are now idempotent: delete the partition for that date before inserting.",
+   "tags": [
+    "idempotency"
+   ]
+  },
+  {
+   "key": "c7",
+   "project": "cedar",
+   "type": "prompt",
+   "title": "Prompt for explaining a SQL query",
+   "body": "Explain what this SQL query does step by step, point out performance problems and suggest indexes.",
+   "tags": [
+    "sql"
+   ]
+  },
+  {
+   "key": "c8",
+   "project": "cedar",
+   "type": "fact",
+   "title": "Cedar stores raw files in object storage for 90 days",
+   "body": "Raw vendor files are kept in the bucket for 90 days, then deleted by a lifecycle rule; processed Parquet is kept for two years.",
+   "tags": [
+    "retention"
+   ]
+  },
+  {
+   "key": "g1",
+   "project": null,
+   "type": "preference",
+   "title": "Prefer concise technical explanations",
+   "body": "Keep answers short and direct, with commands and file paths instead of long theory.",
+   "tags": [
+    "style"
+   ]
+  },
+  {
+   "key": "g2",
+   "project": null,
+   "type": "preference",
+   "title": "Commit messages use type slash description",
+   "body": "Write commits as feat/short description or docs/short description, never with AI attribution lines.",
+   "tags": [
+    "git"
+   ]
+  },
+  {
+   "key": "g3",
+   "project": null,
+   "type": "preference",
+   "title": "Use PowerShell examples on Windows",
+   "body": "When giving terminal commands for Windows, prefer PowerShell syntax over cmd.",
+   "tags": [
+    "windows"
+   ]
+  },
+  {
+   "key": "g4",
+   "project": null,
+   "type": "prompt",
+   "title": "Prompt for a weekly progress summary",
+   "body": "Summarize what I shipped this week, what is blocked and what I will do next, in five bullet points.",
+   "tags": [
+    "planning"
+   ]
+  },
+  {
+   "key": "g5",
+   "project": null,
+   "type": "lesson",
+   "title": "Never paste API keys into chat",
+   "body": "Keys pasted into a chat ended up in logs. Use environment variables and a secrets manager instead.",
+   "tags": [
+    "security"
+   ]
+  }
+ ],
+ "queries": [
+  {
+   "split": "dev",
+   "project": "atlas",
+   "q": "which database does atlas production use",
+   "expect": [
+    "a1"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "test",
+   "project": "atlas",
+   "q": "postgres row level security",
+   "expect": [
+    "a1"
+   ],
+   "kind": "partial"
+  },
+  {
+   "split": "dev",
+   "project": "atlas",
+   "q": "cookies or jwt for login sessions",
+   "expect": [
+    "a2"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "test",
+   "project": "atlas",
+   "q": "how do we keep auth tokens safe from xss",
+   "expect": [
+    "a2"
+   ],
+   "kind": "paraphrase"
+  },
+  {
+   "split": "dev",
+   "project": "atlas",
+   "q": "rolling back a migration",
+   "expect": [
+    "a3"
+   ],
+   "kind": "morph"
+  },
+  {
+   "split": "test",
+   "project": "atlas",
+   "q": "reversible migrating rules",
+   "expect": [
+    "a3"
+   ],
+   "kind": "morph"
+  },
+  {
+   "split": "dev",
+   "project": "atlas",
+   "q": "tailwind next.js frontend",
+   "expect": [
+    "a4"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "test",
+   "project": "atlas",
+   "q": "what styling framework does the web client use",
+   "expect": [
+    "a4"
+   ],
+   "kind": "paraphrase"
+  },
+  {
+   "split": "dev",
+   "project": "atlas",
+   "q": "limit login attempts brute force",
+   "expect": [
+    "a5"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "test",
+   "project": "atlas",
+   "q": "rate limits",
+   "expect": [
+    "a5"
+   ],
+   "kind": "morph"
+  },
+  {
+   "split": "dev",
+   "project": "atlas",
+   "q": "stale prices cdn",
+   "expect": [
+    "a6"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "test",
+   "project": "atlas",
+   "q": "invalidating cached product page",
+   "expect": [
+    "a6"
+   ],
+   "kind": "morph"
+  },
+  {
+   "split": "dev",
+   "project": "atlas",
+   "q": "password reset email queue",
+   "expect": [
+    "a7"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "test",
+   "project": "atlas",
+   "q": "smtp slow blocking requests",
+   "expect": [
+    "a7"
+   ],
+   "kind": "partial"
+  },
+  {
+   "split": "dev",
+   "project": "atlas",
+   "q": "timezone invoice wrong day",
+   "expect": [
+    "a10"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "test",
+   "project": "atlas",
+   "q": "utc date formatting for customers",
+   "expect": [
+    "a10"
+   ],
+   "kind": "partial"
+  },
+  {
+   "split": "dev",
+   "project": "atlas",
+   "q": "feature toggles per tenant",
+   "expect": [
+    "a11"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "test",
+   "project": "atlas",
+   "q": "flag table overrides",
+   "expect": [
+    "a11"
+   ],
+   "kind": "morph"
+  },
+  {
+   "split": "dev",
+   "project": "borealis",
+   "q": "ros 2 jazzy migration",
+   "expect": [
+    "b1"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "test",
+   "project": "borealis",
+   "q": "which ros version does the robot run",
+   "expect": [
+    "b1"
+   ],
+   "kind": "partial"
+  },
+  {
+   "split": "dev",
+   "project": "borealis",
+   "q": "lidar dropping packets usb",
+   "expect": [
+    "b2"
+   ],
+   "kind": "morph"
+  },
+  {
+   "split": "test",
+   "project": "borealis",
+   "q": "powered usb port for the sensor",
+   "expect": [
+    "b2"
+   ],
+   "kind": "partial"
+  },
+  {
+   "split": "dev",
+   "project": "borealis",
+   "q": "battery runtime minutes",
+   "expect": [
+    "b3"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "test",
+   "project": "borealis",
+   "q": "when should docking start charging",
+   "expect": [
+    "b3"
+   ],
+   "kind": "partial"
+  },
+  {
+   "split": "dev",
+   "project": "borealis",
+   "q": "nav2 smac planner costmap",
+   "expect": [
+    "b4"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "test",
+   "project": "borealis",
+   "q": "path planning obstacles",
+   "expect": [
+    "b4"
+   ],
+   "kind": "partial"
+  },
+  {
+   "split": "dev",
+   "project": "borealis",
+   "q": "hand eye calibration checkerboard",
+   "expect": [
+    "b5"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "test",
+   "project": "borealis",
+   "q": "grasps missing by centimetres",
+   "expect": [
+    "b5"
+   ],
+   "kind": "morph"
+  },
+  {
+   "split": "dev",
+   "project": "borealis",
+   "q": "motor controller brownout stall",
+   "expect": [
+    "b6"
+   ],
+   "kind": "morph"
+  },
+  {
+   "split": "test",
+   "project": "borealis",
+   "q": "wheels stalling reset",
+   "expect": [
+    "b6"
+   ],
+   "kind": "morph"
+  },
+  {
+   "split": "dev",
+   "project": "borealis",
+   "q": "time sync chrony imu",
+   "expect": [
+    "b10"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "test",
+   "project": "borealis",
+   "q": "timestamps drifting apart",
+   "expect": [
+    "b10"
+   ],
+   "kind": "morph"
+  },
+  {
+   "split": "dev",
+   "project": "cedar",
+   "q": "duckdb instead of spark",
+   "expect": [
+    "c1"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "test",
+   "project": "cedar",
+   "q": "transform engine for parquet files",
+   "expect": [
+    "c1"
+   ],
+   "kind": "partial"
+  },
+  {
+   "split": "dev",
+   "project": "cedar",
+   "q": "vendor renamed column csv",
+   "expect": [
+    "c2"
+   ],
+   "kind": "morph"
+  },
+  {
+   "split": "test",
+   "project": "cedar",
+   "q": "header validation nulls",
+   "expect": [
+    "c2"
+   ],
+   "kind": "partial"
+  },
+  {
+   "split": "dev",
+   "project": "cedar",
+   "q": "retried ingest duplicate rows",
+   "expect": [
+    "c6"
+   ],
+   "kind": "morph"
+  },
+  {
+   "split": "test",
+   "project": "cedar",
+   "q": "idempotent loads partition delete",
+   "expect": [
+    "c6"
+   ],
+   "kind": "exact"
+  },
+  {
+   "split": "dev",
+   "project": "atlas",
+   "q": "concise technical answers",
+   "expect": [
+    "g1"
+   ],
+   "kind": "global"
+  },
+  {
+   "split": "test",
+   "project": "cedar",
+   "q": "how should commit messages be written",
+   "expect": [
+    "g2"
+   ],
+   "kind": "global"
+  },
+  {
+   "split": "dev",
+   "project": "borealis",
+   "q": "powershell commands windows",
+   "expect": [
+    "g3"
+   ],
+   "kind": "global"
+  },
+  {
+   "split": "test",
+   "project": "atlas",
+   "q": "weekly summary prompt",
+   "expect": [
+    "g4"
+   ],
+   "kind": "global"
+  },
+  {
+   "split": "dev",
+   "project": "atlas",
+   "q": "banana bread recipe oven temperature",
+   "expect": [],
+   "kind": "unrelated"
+  },
+  {
+   "split": "test",
+   "project": "borealis",
+   "q": "best hiking trails in the mountains",
+   "expect": [],
+   "kind": "unrelated"
+  },
+  {
+   "split": "dev",
+   "project": "cedar",
+   "q": "guitar chord progressions",
+   "expect": [],
+   "kind": "unrelated"
+  },
+  {
+   "split": "test",
+   "project": "atlas",
+   "q": "knitting a wool scarf pattern",
+   "expect": [],
+   "kind": "unrelated"
+  },
+  {
+   "split": "dev",
+   "project": "cedar",
+   "q": "lidar usb hub frames",
+   "expect": [],
+   "kind": "scope_trap"
+  },
+  {
+   "split": "test",
+   "project": "borealis",
+   "q": "postgres row level security atlas",
+   "expect": [],
+   "kind": "scope_trap"
+  },
+  {
+   "split": "test",
+   "project": "atlas",
+   "q": "duckdb parquet transforms",
+   "expect": [],
+   "kind": "scope_trap"
+  }
+ ],
+ "distractors": {
+  "per_project": 300,
+  "seed": 7,
+  "note": "Generated filler memories that reuse each project's vocabulary, so the right answer must be found among ~1,000 similar notes.",
+  "vocab": {
+   "atlas": [
+    "api",
+    "endpoint",
+    "cache",
+    "database",
+    "query",
+    "index",
+    "session",
+    "token",
+    "deploy",
+    "build",
+    "test",
+    "frontend",
+    "component",
+    "route",
+    "form",
+    "payment",
+    "invoice",
+    "email",
+    "queue",
+    "worker",
+    "log",
+    "metric",
+    "alert",
+    "schema",
+    "migration",
+    "backup",
+    "user",
+    "tenant",
+    "role",
+    "permission",
+    "search",
+    "upload",
+    "image",
+    "report",
+    "export",
+    "webhook",
+    "redis",
+    "docker",
+    "nginx",
+    "ssl",
+    "cdn",
+    "login",
+    "price",
+    "product",
+    "page",
+    "flag",
+    "release",
+    "node",
+    "tailwind",
+    "review",
+    "security",
+    "timezone",
+    "date"
+   ],
+   "borealis": [
+    "robot",
+    "lidar",
+    "camera",
+    "imu",
+    "odometry",
+    "motor",
+    "wheel",
+    "battery",
+    "dock",
+    "charge",
+    "arm",
+    "gripper",
+    "grasp",
+    "calibration",
+    "urdf",
+    "transform",
+    "ros",
+    "node",
+    "topic",
+    "launch",
+    "parameter",
+    "nav2",
+    "planner",
+    "costmap",
+    "map",
+    "localization",
+    "simulation",
+    "gazebo",
+    "firmware",
+    "controller",
+    "usb",
+    "hub",
+    "power",
+    "relay",
+    "stop",
+    "safety",
+    "sensor",
+    "fusion",
+    "clock",
+    "timestamp",
+    "driver",
+    "joint",
+    "trajectory",
+    "voxel",
+    "depth",
+    "network",
+    "wifi",
+    "log"
+   ],
+   "cedar": [
+    "ingest",
+    "pipeline",
+    "duckdb",
+    "parquet",
+    "csv",
+    "vendor",
+    "column",
+    "schema",
+    "partition",
+    "table",
+    "query",
+    "sql",
+    "index",
+    "dashboard",
+    "metabase",
+    "cron",
+    "job",
+    "schedule",
+    "backfill",
+    "sales",
+    "report",
+    "bucket",
+    "retention",
+    "validation",
+    "null",
+    "duplicate",
+    "row",
+    "load",
+    "transform",
+    "export",
+    "api",
+    "file",
+    "storage",
+    "alert",
+    "metric",
+    "warehouse",
+    "join",
+    "aggregate",
+    "date",
+    "timezone"
+   ]
+  }
+ }
+}

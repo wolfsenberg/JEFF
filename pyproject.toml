@@ -1,7 +1,7 @@
 [project]
 name = "jeff"
 version = "0.1.0"
-description = "JEFF (Joint Experiential Fly Framework): a git-native second brain shared by your AI coding agents."
+description = "JEFF (Just an Evolving Fruit Fly): a git-native second brain for AI coding agents, searched by real fruit-fly wiring."
 readme = "README.md"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
@@ -10,6 +10,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+brain = ["pyarrow>=26,<27"]
 
 [project.scripts]
 jeff = "jeff.cli:main"

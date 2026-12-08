@@ -70,6 +70,78 @@ def sync(db_path: Path, notes: list[Note], journal_root: Path) -> sqlite3.Connec
     return con
 
 
+FLY_SCHEMA = """
+CREATE TABLE IF NOT EXISTS fly_fp(id TEXT, circuit TEXT, hash TEXT, fp BLOB, PRIMARY KEY(id, circuit));
+"""
+
+
+def fly_search(con: sqlite3.Connection, circuit, params, notes: list[Note], journal_root: Path,
+               query: str, scopes: list[str] | None, limit: int = 5, memo: dict | None = None) -> list[Hit]:
+    """Rank notes by mushroom-body fingerprint overlap. Fingerprints are cached per (note, circuit, params)
+    in SQLite; `memo` additionally keeps them in memory across many queries (benchmarks)."""
+    from .brain import mushroom as mb
+
+    q = circuit.fingerprint(query, params, fraction=params.query_active)
+    if not q:
+        return []
+    tag = f"{circuit.label}|{params.tag()}"
+    if memo is not None and tag in memo:
+        fps, familiarity = memo[tag]
+    else:
+        fps = _note_fingerprints(con, circuit, params, notes, tag)
+        familiarity = mb.kc_familiarity(fps.values())
+        if memo is not None:
+            memo[tag] = (fps, familiarity)
+    weights = mb.habituation_weights(familiarity, len(fps), q)
+    total = sum(weights.values())
+    hits: list[Hit] = []
+    for n in notes:
+        if n.id not in fps or (scopes is not None and n.scope not in scopes):
+            continue
+        s = mb.weighted_score(q, fps[n.id], weights, total)
+        if s >= params.threshold:
+            rel = n.path.relative_to(journal_root).as_posix() if n.path else ""
+            snippet = n.body if len(n.body) <= 160 else n.body[:157] + "…"
+            hits.append(Hit(n.id, n.type, n.scope, n.created, rel, n.title, snippet, round(s, 4)))
+    hits.sort(key=lambda h: (-h.score, h.id))
+    return hits[: max(1, min(limit, 50))]
+
+
+def _note_fingerprints(con: sqlite3.Connection, circuit, params, notes: list[Note], tag: str) -> dict[str, frozenset[int]]:
+    from .brain import mushroom as mb
+
+    con.executescript(FLY_SCHEMA)
+    cached = {row[0]: (row[1], row[2]) for row in
+              con.execute("SELECT id, hash, fp FROM fly_fp WHERE circuit=?", (tag,))}
+    fps: dict[str, frozenset[int]] = {}
+    fresh: list[tuple[str, str, str, bytes]] = []
+    for n in notes:
+        if n.status != "active":
+            continue
+        c = cached.get(n.id)
+        if c and c[0] == n.hash:
+            fps[n.id] = mb.unpack(c[1])
+        else:
+            fps[n.id] = circuit.fingerprint(f"{n.body} {' '.join(n.tags)}", params, title=n.title)
+            fresh.append((n.id, tag, n.hash, mb.pack(fps[n.id])))
+    if fresh:
+        with con:
+            con.executemany("INSERT OR REPLACE INTO fly_fp(id,circuit,hash,fp) VALUES (?,?,?,?)", fresh)
+    return fps
+
+
+def fuse(*rankings: list[Hit], limit: int = 5, k: int = 60) -> list[Hit]:
+    """Reciprocal rank fusion: a standard, parameter-light way to combine rankings."""
+    scores: dict[str, float] = {}
+    first: dict[str, Hit] = {}
+    for ranking in rankings:
+        for rank, h in enumerate(ranking):
+            scores[h.id] = scores.get(h.id, 0.0) + 1.0 / (k + rank + 1)
+            first.setdefault(h.id, h)
+    order = sorted(scores, key=lambda i: (-scores[i], i))[:limit]
+    return [Hit(**{**first[i].__dict__, "score": round(scores[i], 5)}) for i in order]
+
+
 def build_query(text: str) -> str | None:
     tokens = [t for t in re.findall(r"\w+", text.lower()) if t not in STOPWORDS and len(t) > 1]
     if not tokens:

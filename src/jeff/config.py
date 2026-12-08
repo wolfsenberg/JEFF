@@ -44,6 +44,18 @@ class Config:
     def events_file(self) -> Path:
         return self.home / "state" / "events.json"
 
+    @property
+    def brain_dir(self) -> Path:
+        return self.home / "brain"
+
+    @property
+    def circuit_file(self) -> Path:
+        return self.brain_dir / "mushroom_body_v783.json.gz"
+
+    @property
+    def params_file(self) -> Path:
+        return self.brain_dir / "params.json"
+
 
 def load() -> Config:
     home = jeff_home()
