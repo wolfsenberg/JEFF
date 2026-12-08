@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-1A1916?style=flat-square&amp;labelColor=555555" alt="License: GPL-3.0-only" height="20"></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%2B-1A1916?style=flat-square&amp;logo=python&amp;logoColor=white&amp;labelColor=555555" alt="Python 3.11+" height="20"></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/dependencies-stdlib%20only-1A1916?style=flat-square&amp;labelColor=555555" alt="Dependencies: stdlib only" height="20"></a>
   <a href="src/jeff/search.py"><img src="https://img.shields.io/badge/SQLite-FTS5-1A1916?style=flat-square&amp;logo=sqlite&amp;logoColor=white&amp;labelColor=555555" alt="SQLite FTS5" height="20"></a>
@@ -172,4 +173,4 @@ Project layout:
 
 ## License
 
-No license has been chosen yet, so all rights are reserved for now. The planned fly-brain layer builds on [eonsystemspbc/fly-brain](https://github.com/eonsystemspbc/fly-brain) (GPL-2.0), the model of Shiu et al. (*Nature*, 2024) and the FlyWire connectome (Dorkenwald et al., *Nature*, 2024); it will keep their licenses and attribution intact.
+[GPL-3.0-only](LICENSE). The planned fly-brain layer builds on [eonsystemspbc/fly-brain](https://github.com/eonsystemspbc/fly-brain) (GPL-2.0), the model of Shiu et al. (*Nature*, 2024) and the FlyWire connectome (Dorkenwald et al., *Nature*, 2024); it will keep their licenses and attribution intact.

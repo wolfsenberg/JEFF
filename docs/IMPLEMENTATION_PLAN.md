@@ -56,5 +56,5 @@ wiring, and results are published whether the fly wins or loses.
 ## Open decisions for the owner
 
 - Journal remote: name of the private GitHub repo, and when to push
-- License for JEFF's own code (GPL-2.0-compatible if fly-brain code is ever imported directly)
+- JEFF is GPL-3.0-only. fly-brain is GPL-2.0: keep it in a separate process or repo unless its terms are confirmed to allow "or later" use
 - Consent to download the ~100 MB wiring file and the FlyWire annotations
