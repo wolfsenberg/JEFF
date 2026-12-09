@@ -55,6 +55,14 @@ wiring, and results are published whether the fly wins or loses.
 - [x] Quick capture: `jeff log --type --title --body` without a JSON file
 - [x] `jeff install-hook`: preview/apply/remove a Claude Code SessionStart hook; `sniff --hook` never fails a session
 
+## Phase 3c: one memory, every agent
+
+- [x] `jeff mcp`: stdlib MCP server (recall, sniff, get, log with approval code, status), same code path as the CLI
+- [x] Recall works when the cache cannot be written (in-memory index); receipt write failures do not crash a save
+- [x] Skills pass the user's question verbatim and tolerate agents that do not substitute `$ARGUMENTS`
+- [x] `jeff install-hook --codex`
+- [x] Parity tests: CLI root vs subfolder vs MCP identical; cross-agent duplicate detection; sandboxed cache
+
 ## Phase 4: compass, forgetting, sleep
 
 - [ ] Central-complex ring as current-project tracker (vs last-folder baseline)

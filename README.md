@@ -124,7 +124,36 @@ jeff install-hook --apply    # add it (a backup of your settings is kept)
 jeff install-hook --remove --apply
 ```
 
-Every new Claude Code session then starts with this project's open tasks, latest memories and your preferences, labelled as evidence, not instructions. The hook only reads, and if anything goes wrong it prints nothing rather than getting in your way.
+Use `jeff install-hook --codex` for Codex (`~/.codex/hooks.json`, same format). Every new session then starts with this project's open tasks, latest memories and your preferences, labelled as evidence, not instructions. The hook only reads, and if anything goes wrong it prints nothing rather than getting in your way.
+
+### One memory, every agent
+
+Save in Claude Code, recall in Codex, Cursor or Gemini CLI: every agent reads the same journal through the same code, so the same question returns the same memories, byte for byte.
+
+| Agent | How it connects | Setup |
+| --- | --- | --- |
+| Claude Code | `/jeff-*` skills | `jeff install-skills` |
+| Codex | `$jeff-*` skills | `jeff install-skills --codex` |
+| Any MCP client (Cursor, Gemini CLI, VS Code Copilot, Claude Code, Codex, ...) | `jeff mcp` server: `jeff_recall`, `jeff_sniff`, `jeff_get`, `jeff_log`, `jeff_status` | below |
+
+```sh
+claude mcp add --scope user jeff -- jeff mcp      # Claude Code
+codex mcp add jeff -- jeff mcp                    # Codex
+```
+
+For Cursor (`~/.cursor/mcp.json`) and Gemini CLI (`~/.gemini/settings.json`):
+
+```json
+{ "mcpServers": { "jeff": { "command": "jeff", "args": ["mcp"] } } }
+```
+
+What is guaranteed, and what is not:
+
+- **Same question, same memories, in every agent.** Tests check it: CLI from the repo root, CLI from a subfolder and the MCP server return identical results, and saving the same memory from a second agent is caught as a duplicate.
+- **Sandboxes do not change answers.** If an agent's sandbox blocks JEFF's cache folder, recall builds the index in memory and returns the same results. Saving writes to your journal, outside the project, so a sandboxed agent such as Codex will ask your permission first. That is intended.
+- **The question is passed word for word.** The skills and the MCP tool tell every agent to send your exact words, so agents do not each invent their own keywords.
+- **Not guaranteed:** how each model *words its answer* after reading the memories. JEFF controls what is retrieved, not the model's prose.
+- **Saving over MCP stays approval-first:** the first `jeff_log` call only previews and returns an approval code; memories are saved only when the identical notes come back with that code.
 
 ### Where things live
 
@@ -156,7 +185,8 @@ jeff lab                                # re-run the benchmark (a few minutes)
 | `/jeff-status` | `jeff status` | Memory counts, git streak, sync state, brain status | Working |
 | | `jeff brain [info\|download\|build]` | Fetch FlyWire data and build the mushroom body | Working |
 | | `jeff lab` | Real wiring vs shuffled wiring vs keyword search benchmark | Working |
-| | `jeff init`, `doctor`, `list`, `get`, `install-skills`, `install-hook` | Setup, inspection, session-start hook | Working |
+| | `jeff init`, `doctor`, `list`, `get`, `install-skills`, `install-hook [--codex]` | Setup, inspection, session-start hook | Working |
+| | `jeff mcp` | MCP server for any MCP client (stdio) | Working |
 | `/jeff-sniff` | `jeff sniff [--hook]` | Open tasks, latest and related memories for the project you are in | Working |
 | `/jeff-rate` | `jeff rate <id> good\|bad\|wrong [--reason ...]` | Feedback that trains the fly's output synapses; `wrong` also marks the memory disputed | Working |
 | `/jeff-forget` | `jeff forget <id> [--yes]` | Remove a memory after a preview; git history keeps it | Working |
