@@ -46,6 +46,15 @@ wiring, and results are published whether the fly wins or loses.
 - [ ] Benchmark learning against shuffled wiring and a per-memory counter
 - [ ] Benchmark the novelty signal against the exact-duplicate check
 
+## Phase 3b: evolution and everyday use
+
+- [x] `jeff evolve`: genetic algorithm over the fly's engineered genes (elitism, tournament, crossover, mutation), random search with the same budget as baseline, held-out report with family tree
+- [x] Result 2026-12-09: evolution beats random search on dev (0.95 vs 0.88) but overfits; held-out recall 0.62 vs random 0.81; shuffled wiring matches real. Nothing adopted.
+- [ ] Larger dev split (and several evolution seeds) so the search stops overfitting 24 questions
+- [x] `--supersedes`: replace an outdated memory in one commit; old one kept as superseded
+- [x] Quick capture: `jeff log --type --title --body` without a JSON file
+- [x] `jeff install-hook`: preview/apply/remove a Claude Code SessionStart hook; `sniff --hook` never fails a session
+
 ## Phase 4: compass, forgetting, sleep
 
 - [ ] Central-complex ring as current-project tracker (vs last-folder baseline)

@@ -29,9 +29,11 @@ JEFF (Just an Evolving Fruit Fly) keeps only what you choose to keep: decisions,
 - **Approval-first capture:** `/jeff-log` drafts memories from the visible conversation and shows a preview. Nothing is saved or committed until you approve. Partial context (after compaction) is labelled as such.
 - **Honest commits:** Exactly one commit per approved memory, using your normal git identity. No empty, backdated or timer commits; a retry of the same event never creates a second commit.
 - **Duplicates and conflicts:** Exact-duplicate detection, idempotency keys (same event returns the same receipt; the same key with changed content is rejected), and a warning when a new note shares a title with an old one, keeping both instead of overwriting.
+- **Changing your mind:** `--supersedes <id>` replaces an outdated decision in the same commit. The old memory is kept and marked superseded, so recall stops returning it and `jeff rewind` still shows what you believed then.
+- **Session start:** `jeff install-hook` (preview first) makes every Claude Code session open with the project's open tasks, latest memories and your preferences. `jeff sniff` shows the same on demand.
 - **Secret guard:** Rejects notes that look like they contain keys, tokens, private keys, passwords or credential URLs, without printing or saving the content.
 - **Scoped recall:** `/jeff-recall` searches the current project plus your global memories with SQLite FTS5 and abstains when nothing matches. Other projects stay hidden unless you explicitly pass `--all-projects`. Results are presented as evidence, never as instructions.
-- **Fly brain (experimental):** `jeff brain download` fetches pinned, checksummed FlyWire v783 data; `jeff brain build` extracts the mushroom body; `jeff recall --engine fly` searches memories by Kenyon-cell fingerprint. `jeff lab` benchmarks it against keyword search and against degree-preserving shuffled wiring. See [The fly brain](#the-fly-brain) for measured results.
+- **Fly brain (experimental):** It learns from `jeff rate` within its life and evolves across generations with `jeff evolve`. `jeff brain download` fetches pinned, checksummed FlyWire v783 data; `jeff brain build` extracts the mushroom body; `jeff recall --engine fly` searches memories by Kenyon-cell fingerprint. `jeff lab` benchmarks it against keyword search and against degree-preserving shuffled wiring. See [The fly brain](#the-fly-brain) for measured results.
 - **Local-first:** No server, no API key, no paid service. The core needs only the Python standard library and git; the optional `brain` extra adds pyarrow to read the connectome once. Push is never automatic.
 
 ## Example
@@ -61,6 +63,12 @@ Git: committed locally, not pushed
 
 Logging the same event again changes nothing: `[JEFF] Already logged this exact event. Even flies have standards.`
 
+Changed your mind? Save the new memory with `--supersedes`. The old one stays in the journal and its git history, but is marked superseded and no longer recalled; `jeff rewind` still shows what you believed back then.
+
+```sh
+jeff log --type decision --title "Use Postgres for Atlas" --body "We need row-level security now."          --supersedes 20261208-use-sqlite-for-the-atlas-demo-6f29           # preview; add --apply to save
+```
+
 ## Getting started
 
 | Way | Best for | You need |
@@ -79,7 +87,8 @@ cd JEFF
 uv tool install --editable .
 uv tool update-shell              # once, if uv says its bin folder is not on PATH
 jeff init --journal ~/jeff-journal
-jeff install-skills --codex       # /jeff-log, /jeff-recall, /jeff-status for Claude Code and Codex
+jeff install-skills --codex       # every /jeff-* skill, for Claude Code and Codex
+jeff install-hook                 # optional: preview a session-start hook (add --apply to install)
 jeff doctor
 ```
 
@@ -100,12 +109,22 @@ Restart Claude Code or Codex after installing the skills. In Claude Code, type `
 The journal is a normal git repo with no remote. Create a **private** repository, then:
 
 ```sh
-cd ~/jeff-journal
-git remote add origin https://github.com/<you>/jeff-journal.git
-git push -u origin main
+jeff sync --set-remote https://github.com/<you>/jeff-journal.git
+jeff sync            # preview what would be pushed
+jeff sync --apply    # push; never forces, and stops if the remote has diverged
 ```
 
 Commits count on your contribution graph when the author email is linked to your GitHub account, the repository is not a fork and the commits are on the default branch. For a private journal, turn on *Contribution settings → Private contributions* on your profile.
+
+### Memories at session start (optional)
+
+```sh
+jeff install-hook            # preview the change to ~/.claude/settings.json
+jeff install-hook --apply    # add it (a backup of your settings is kept)
+jeff install-hook --remove --apply
+```
+
+Every new Claude Code session then starts with this project's open tasks, latest memories and your preferences, labelled as evidence, not instructions. The hook only reads, and if anything goes wrong it prints nothing rather than getting in your way.
 
 ### Where things live
 
@@ -128,30 +147,16 @@ jeff recall "usb hub dropping frames" --engine hybrid
 jeff lab                                # re-run the benchmark (a few minutes)
 ```
 
-### Backing up the journal (optional)
-
-The journal never leaves your machine until you name a private remote:
-
-```sh
-jeff sync --set-remote git@github.com:<you>/<private-journal>.git
-jeff sync            # preview what would be pushed
-jeff sync --apply    # push; refuses to force or to push over a diverged remote
-```
-
-### Memories at session start (optional)
-
-`jeff sniff --hook` prints a short context block for the current project. To have Claude Code show it at the start of each session, add a `SessionStart` hook running `jeff sniff --hook` to your Claude Code settings. JEFF does not install hooks for you.
-
 ## Commands
 
 | Command | CLI | What it does | Status |
 | --- | --- | --- | --- |
-| `/jeff-log` | `jeff log --file note.json [--apply]` | Preview, then save and commit approved memories | Working |
+| `/jeff-log` | `jeff log --file note.json` or `--type --title --body [--supersedes ID]`, then `--apply` | Preview, then save and commit approved memories; replace outdated ones | Working |
 | `/jeff-recall` | `jeff recall "query" [--engine fts\|fly\|hybrid]` | Search this project and global memories | Working (fly: experimental) |
 | `/jeff-status` | `jeff status` | Memory counts, git streak, sync state, brain status | Working |
 | | `jeff brain [info\|download\|build]` | Fetch FlyWire data and build the mushroom body | Working |
 | | `jeff lab` | Real wiring vs shuffled wiring vs keyword search benchmark | Working |
-| | `jeff init`, `doctor`, `list`, `get`, `install-skills` | Setup and inspection | Working |
+| | `jeff init`, `doctor`, `list`, `get`, `install-skills`, `install-hook` | Setup, inspection, session-start hook | Working |
 | `/jeff-sniff` | `jeff sniff [--hook]` | Open tasks, latest and related memories for the project you are in | Working |
 | `/jeff-rate` | `jeff rate <id> good\|bad\|wrong [--reason ...]` | Feedback that trains the fly's output synapses; `wrong` also marks the memory disputed | Working |
 | `/jeff-forget` | `jeff forget <id> [--yes]` | Remove a memory after a preview; git history keeps it | Working |
@@ -207,6 +212,24 @@ What this says, plainly:
 | Learning can only reorder results by a bounded amount; it never deletes or rewrites a memory | Engineered safety limit |
 
 `jeff recall --no-learning` shows the ranking without it. This has not yet been benchmarked against shuffled wiring and a plain per-memory click counter, so it makes no accuracy claim.
+
+### Evolution (built and measured)
+
+Rating is learning: one fly changing during its life. `jeff evolve` is evolution: a population of flies, each with its own genes (the engineered encoding and search settings; the FlyWire wiring is never changed), bred over generations with crossover, mutation and survival of the fittest. Fitness is the `jeff lab` objective on the dev questions. It must beat **random search given exactly the same number of flies**, and it is judged on held-out questions ([full report](evaluations/reports/evolve-recall_v1-2026-12-09.md), with the family tree of champions).
+
+| Held-out test (10 flies × 6 generations) | Recall@5 | MRR@5 |
+| --- | --- | --- |
+| Default fly (the ancestor) | 0.33 | 0.30 |
+| `jeff lab` grid (24 flies) | 0.57 | 0.45 |
+| Random search (39 flies) | 0.81 | 0.70 |
+| Evolved (39 flies) | 0.62 | 0.56 |
+| Evolved genes, shuffled wiring | 0.70 | 0.63 ± 0.05 |
+
+What this says:
+
+- **Evolution wins where it trains, and loses where it counts.** It beat random search on the dev questions at every equal budget (fitness 0.95 vs 0.88 after 39 flies), but on held-out questions random search's fly generalised better. With only 24 dev questions, the stronger search overfits. A larger dev set is the fix, and it is next.
+- **The wiring still does not matter:** evolved genes work as well on shuffled wiring.
+- Choosing a fly because it won the held-out test would be cheating, so none of these was adopted automatically. `jeff evolve --adopt` exists for when a run earns it.
 
 ### Next circuits
 
