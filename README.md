@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="brand/logos/readme-centered-white.svg">
-    <img src="brand/logos/readme-centered-black.svg" alt="JEFF" width="407">
+    <img src="brand/logos/readme-centered-black.svg" alt="JEFF: Just an Evolving Fruit Fly" width="460">
   </picture>
 </p>
 
