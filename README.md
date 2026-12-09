@@ -125,8 +125,22 @@ jeff brain download                     # ~130 MB from pinned commits, SHA-256 v
 jeff brain build                        # extracts the mushroom body in a few seconds
 jeff brain                              # what was built, from which sources, what to cite
 jeff recall "usb hub dropping frames" --engine hybrid
-jeff lab                                # re-run the benchmark (about 15 minutes)
+jeff lab                                # re-run the benchmark (a few minutes)
 ```
+
+### Backing up the journal (optional)
+
+The journal never leaves your machine until you name a private remote:
+
+```sh
+jeff sync --set-remote git@github.com:<you>/<private-journal>.git
+jeff sync            # preview what would be pushed
+jeff sync --apply    # push; refuses to force or to push over a diverged remote
+```
+
+### Memories at session start (optional)
+
+`jeff sniff --hook` prints a short context block for the current project. To have Claude Code show it at the start of each session, add a `SessionStart` hook running `jeff sniff --hook` to your Claude Code settings. JEFF does not install hooks for you.
 
 ## Commands
 
@@ -136,14 +150,14 @@ jeff lab                                # re-run the benchmark (about 15 minutes
 | `/jeff-recall` | `jeff recall "query" [--engine fts\|fly\|hybrid]` | Search this project and global memories | Working (fly: experimental) |
 | `/jeff-status` | `jeff status` | Memory counts, git streak, sync state, brain status | Working |
 | | `jeff brain [info\|download\|build]` | Fetch FlyWire data and build the mushroom body | Working |
-| `/jeff-lab` | `jeff lab` | Real wiring vs shuffled wiring vs keyword search benchmark | Working |
+| | `jeff lab` | Real wiring vs shuffled wiring vs keyword search benchmark | Working |
 | | `jeff init`, `doctor`, `list`, `get`, `install-skills` | Setup and inspection | Working |
-| `/jeff-sniff` | `jeff sniff` | Show memories related to the project you just opened | Planned |
-| `/jeff-rate` | `jeff rate <id>` | Feedback that trains the mushroom-body ranking | Planned |
-| `/jeff-dream` | `jeff dream` | Nightly consolidation, proposed as a pull request | Planned |
-| `/jeff-rewind` | `jeff rewind <topic>` | What you believed about a topic at an earlier date | Planned |
-| `/jeff-forget` | `jeff forget <id>` | Remove a memory after a preview and confirmation | Planned |
-| `/jeff-sync` | `jeff sync` | Push approved commits to your private remote | Planned |
+| `/jeff-sniff` | `jeff sniff [--hook]` | Open tasks, latest and related memories for the project you are in | Working |
+| `/jeff-rate` | `jeff rate <id> good\|bad\|wrong [--reason ...]` | Feedback that trains the fly's output synapses; `wrong` also marks the memory disputed | Working |
+| `/jeff-forget` | `jeff forget <id> [--yes]` | Remove a memory after a preview; git history keeps it | Working |
+| `/jeff-rewind` | `jeff rewind "topic" --date YYYY-MM-DD` | What you believed about a topic on an earlier date | Working |
+| `/jeff-dream` | `jeff dream` | Read-only report: near-duplicates, conflicting decisions, stale tasks | Working |
+| `/jeff-sync` | `jeff sync [--set-remote URL] [--apply]` | Preview, then push journal commits to your private remote (never forces) | Working |
 | `/jeff-scan`, `/jeff-fly` | `jeff scan`, `jeff fly` | Brain-scan image and virtual-fly recall video | Planned |
 
 ## The fly brain
@@ -164,29 +178,42 @@ The extracted circuit averages 5.7 projection-neuron inputs per Kenyon cell, mat
 
 ### Measured results
 
-Held-out test queries, 935 synthetic memories ([full report](evaluations/reports/recall_v1-2026-12-08.md)):
+Held-out test queries, 935 synthetic memories ([full report](evaluations/reports/recall_v1-2026-12-09.md)):
 
 | Engine | Recall@5 | MRR@5 |
 | --- | --- | --- |
 | Keyword (SQLite FTS5) | 1.00 | 0.98 |
-| Fly, real FlyWire wiring | 0.62 | 0.51 |
-| Fly, shuffled wiring (5 seeds) | 0.61 ± 0.04 | 0.56 ± 0.03 |
-| Hybrid (keyword + real fly) | 0.95 | 0.87 |
-| Hybrid (keyword + shuffled fly) | 0.94 ± 0.02 | 0.87 ± 0.02 |
+| Fly, real FlyWire wiring | 0.57 | 0.45 |
+| Fly, shuffled wiring (5 seeds) | 0.58 ± 0.04 | 0.48 ± 0.01 |
+| Hybrid (keyword + real fly) | 1.00 | 0.88 |
+| Hybrid (keyword + shuffled fly) | 1.00 ± 0.00 | 0.91 ± 0.01 |
 
 What this says, plainly:
 
 - **The real wiring does not beat shuffled wiring.** Rewiring PN→KC connections while keeping every neuron's degree and synapse weights gives the same retrieval quality. This is consistent with the finding that projection-neuron inputs to Kenyon cells are close to random (Caron et al., *Nature*, 2013), and it is the honest answer to JEFF's first research question.
 - **The fly is not yet a better search engine.** Keyword search wins on this set, and adding the fly to it lowers accuracy slightly. Keyword search therefore stays the default; `--engine fly` and `--engine hybrid` are experimental.
-- **The fly needs memories to work.** Habituation learns what is common from the journal itself, so with only a handful of notes the fly engine often abstains.
-- The test set is small (21 answerable held-out queries), so differences of a few points are noise.
+- **Small journals get answers, but the fly over-answers.** Habituation starts from a fixed background of 600 random "smells", so a journal with three notes no longer stays silent. The flip side: the fly correctly says "nothing found" for only half of the unrelated test questions (keyword search: 75 %), and in a tiny journal it will sometimes match "banana bread recipe" to an unrelated memory.
+- The test set is small (25 held-out queries), so differences of a few points are noise.
+
+### Learning from feedback (built, not yet benchmarked)
+
+`jeff rate <id> good|bad|wrong` is the "evolving" part. Each rating is appended to `feedback.jsonl` in the journal and committed, so what the fly learned is versioned in git like everything else. On every recall JEFF replays that file:
+
+| Step | Real or engineered |
+| --- | --- |
+| Only Kenyon cells with real synapses onto mushroom-body output neurons (62,261 KC→MBON connections) can learn | **Real wiring** |
+| A rating is a dopamine-like reward (+1 or −1) that nudges the output weight of the KCs active for that memory, within 0 to 2 | Engineered rule (`kc-mbon-v1`), inspired by dopamine-driven KC→MBON plasticity |
+| Because similar memories share KCs, a rating also moves similar memories | Follows from the shared fingerprints |
+| Learning can only reorder results by a bounded amount; it never deletes or rewrites a memory | Engineered safety limit |
+
+`jeff recall --no-learning` shows the ranking without it. This has not yet been benchmarked against shuffled wiring and a plain per-memory click counter, so it makes no accuracy claim.
 
 ### Next circuits
 
 | JEFF feature | Fly circuit | Baseline it must beat | Status |
 | --- | --- | --- | --- |
-| Learning from feedback | Dopamine neurons → KC→MBON synapses (62,261 KC→MBON connections already extracted) | Fixed ranking | Next |
-| "You already told me this" | Novelty-signalling output neuron | Exact duplicate check | Planned |
+| Learning from feedback | Dopamine neurons → KC→MBON synapses | Fixed ranking and a per-memory counter | Built, benchmark next |
+| "You already told me this" | Kenyon-cell overlap shown in the `jeff log` preview | Exact duplicate check | Built (preview only), benchmark next |
 | Current project | Central-complex heading ring | Last folder used | Planned |
 | Forgetting | Dopamine-driven active forgetting (ranking only) | Time decay | Planned |
 | Dreams | Sleep-regulating fan-shaped body neurons | Nightly script | Planned |

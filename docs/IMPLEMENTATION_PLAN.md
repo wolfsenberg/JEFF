@@ -34,25 +34,29 @@ wiring, and results are published whether the fly wins or loses.
 - [x] Result: real wiring ≈ shuffled wiring; keyword search best; hybrid slightly below keyword. Default stays `fts`.
 - [x] 32 tests passing (synthetic circuit + one real-circuit check)
 - [ ] Not done: a local embedding model as the "smell" encoder (would test paraphrase recall, where words do not overlap)
-- [ ] Known limit: with a handful of notes the fly engine abstains (habituation needs a populated journal)
-- [ ] Known limit: `jeff lab` takes ~15 minutes (144 setting combinations in pure Python)
+- [x] Fixed: tiny journals no longer abstain (habituation starts from 600 background smells)
+- [ ] Known limit: the fly over-answers unrelated questions (correct abstention 0.5 vs 0.75 for keyword); tune for abstention, not only Recall@5
+- [x] Faster `jeff lab` (memoised fingerprints, 24-setting grid); re-run 2026-12-09: fly 0.57 vs shuffled 0.58 ± 0.04, hybrid 1.00 / MRR 0.88
 
 ## Phase 3: learning and novelty
 
-- [ ] `/jeff-rate` → dopamine-style KC→MBON weight updates (bounded, logged, reversible)
-- [ ] Novelty signal in `/jeff-log` preview ("you already told me this")
-- [ ] `/jeff-sniff` + SessionStart hook: smell the current project, surface memories (read-only)
+- [x] `/jeff-rate` → dopamine-style KC→MBON weight updates (rule `kc-mbon-v1`, bounded, replayed from `feedback.jsonl` in git)
+- [x] Novelty signal in `/jeff-log` preview ("fly: smells like …" / "fly: new smell")
+- [x] `/jeff-sniff` + `--hook` output for a SessionStart hook (documented, not auto-installed)
+- [ ] Benchmark learning against shuffled wiring and a per-memory counter
+- [ ] Benchmark the novelty signal against the exact-duplicate check
 
 ## Phase 4: compass, forgetting, sleep
 
 - [ ] Central-complex ring as current-project tracker (vs last-folder baseline)
 - [ ] Active-forgetting ranking decay (ranking only, never deletes)
-- [ ] `/jeff-dream` → consolidation proposals as a branch + pull request for owner review
-- [ ] `/jeff-rewind` (git history), `/jeff-forget` (preview + confirm)
+- [x] `/jeff-dream` read-only report (near-duplicates, conflicting decisions, stale tasks)
+- [ ] `/jeff-dream` proposals as a branch for owner review
+- [x] `/jeff-rewind` (git history), `/jeff-forget` (preview + `--yes`)
 
 ## Phase 5: showpieces and sync
 
-- [ ] `/jeff-sync`: owner-approved push to a private remote; no force push
+- [x] `/jeff-sync`: preview, `--set-remote`, `--apply`; never forces, blocks on divergence
 - [ ] `/jeff-scan`: profile brain-scan image from real runs
 - [ ] `/jeff-fly`: flygym (NeuroMechFly v2) virtual fly odor-navigation video
 
