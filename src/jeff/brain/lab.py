@@ -23,10 +23,10 @@ from .mushroom import Circuit, Params
 SHUFFLE_SEEDS = (1, 2, 3, 4, 5)
 GRID = {
     "pn_per_feature": (2, 4),
-    "trigram_weight": (0.0, 0.5),
-    "note_active": (0.10, 0.20, 0.30),
+    "trigram_weight": (0.5,),
+    "note_active": (0.10, 0.20),
     "query_active": (0.05, 0.10),
-    "threshold": (0.15, 0.25, 0.35),
+    "threshold": (0.20, 0.30, 0.40),
 }
 
 

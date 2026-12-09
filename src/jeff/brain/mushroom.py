@@ -32,6 +32,7 @@ STOP = {
     "not", "no", "so", "if", "than", "then", "there", "they", "them", "be", "been", "have", "has", "had", "me",
 }
 SUFFIXES = ("ations", "ation", "ings", "ing", "edly", "ed", "ies", "es", "s", "ly")
+BACKGROUND_SIZE = 600
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,8 @@ class Circuit:
             self.out[p].append((k, w / kc_in[k]))
         self.active_kcs = sum(1 for x in kc_in if x > 0)
         self.edges = edges
+        self.cache_dir: Path | None = None
+        self._background: dict[str, tuple[dict[int, int], int]] = {}
 
     @classmethod
     def load(cls, path: Path) -> "Circuit":
@@ -93,8 +96,37 @@ class Circuit:
             raise ValueError("unknown circuit format")
         edges = [(int(p), int(k), int(w)) for p, k, w in data["pn_kc"]]
         h = hashlib.sha256(json.dumps(data["pn_kc"]).encode()).hexdigest()[:12]
-        return cls(len(data["pn"]), len(data["kc"]), edges, f"flywire783-{h}",
-                   {"counts": data["counts"], "sources": data["sources"]})
+        c = cls(len(data["pn"]), len(data["kc"]), edges, f"flywire783-{h}",
+                {"counts": data["counts"], "sources": data["sources"], "kc_mbon": data.get("kc_mbon", [])})
+        c.cache_dir = path.parent
+        return c
+
+    def background(self, p: Params, n: int = BACKGROUND_SIZE, seed: int = 0) -> tuple[dict[int, int], int]:
+        """How often each KC fires for random "smells" the fly has met before your journal existed.
+
+        Random tokens are hashed onto PNs, so this measures which KCs the wiring itself makes loud.
+        Engineered prior for habituation; cached in memory and next to the circuit file.
+        """
+        key = f"{p.tag()}-n{n}-s{seed}"
+        if key in self._background:
+            return self._background[key]
+        f = self.cache_dir / f"background-{self.label}-{key}.json" if self.cache_dir else None
+        if f and f.exists():
+            raw = json.loads(f.read_text(encoding="utf-8"))
+            result = ({int(k): v for k, v in raw["counts"].items()}, raw["n"])
+        else:
+            rng = random.Random(seed)
+            counts: dict[int, int] = {}
+            for _ in range(n):
+                words = " ".join("".join(rng.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(rng.randint(4, 9)))
+                                 for _ in range(rng.randint(6, 20)))
+                for k in self.fingerprint(words, p):
+                    counts[k] = counts.get(k, 0) + 1
+            result = (counts, n)
+            if f:
+                f.write_text(json.dumps({"n": n, "counts": counts}), encoding="utf-8")
+        self._background[key] = result
+        return result
 
     def shuffled(self, seed: int) -> "Circuit":
         """Degree-preserving control: same PN out-degrees, KC in-degrees and weights; random pairing."""

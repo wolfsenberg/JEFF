@@ -1,0 +1,222 @@
+{
+ "case_set": "recall_v1",
+ "date": "2026-12-09",
+ "notes": 935,
+ "queries": {
+  "dev": 24,
+  "test": 25
+ },
+ "circuit": {
+  "label": "flywire783-8e9ebfb79117",
+  "connectome_edges_total": 15091983,
+  "pn_total_annotated": 685,
+  "pn_with_kc_output": 319,
+  "kc": 5177,
+  "kc_with_pn_input": 4887,
+  "mbon": 96,
+  "dan": 331,
+  "apl": 2,
+  "pn_kc_edges": 27848,
+  "pn_kc_synapses": 329394,
+  "kc_mbon_edges": 62261,
+  "dan_kc_edges": 47404,
+  "apl_kc_edges": 5194,
+  "kc_apl_edges": 5215,
+  "min_edge_synapses": 1
+ },
+ "params": {
+  "fly": {
+   "pn_per_feature": 4,
+   "trigram_weight": 0.5,
+   "title_weight": 2.0,
+   "note_active": 0.2,
+   "query_active": 0.1,
+   "threshold": 0.4
+  },
+  "hybrid": {
+   "pn_per_feature": 2,
+   "trigram_weight": 0.5,
+   "title_weight": 2.0,
+   "note_active": 0.1,
+   "query_active": 0.1,
+   "threshold": 0.4
+  }
+ },
+ "shuffle_seeds": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "results": {
+  "dev/fts": {
+   "queries": 24,
+   "recall@5": 1.0,
+   "mrr@5": 1.0,
+   "abstain_correct": 0.667,
+   "false_abstain": 0,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 1.0,
+    "global": 1.0,
+    "morph": 1.0
+   },
+   "p50_ms": 2.33,
+   "p95_ms": 5.79
+  },
+  "dev/fly": {
+   "queries": 24,
+   "recall@5": 0.905,
+   "mrr@5": 0.857,
+   "abstain_correct": 0.667,
+   "false_abstain": 1,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 0.86,
+    "global": 1.0,
+    "morph": 1.0
+   },
+   "p50_ms": 46.79,
+   "p95_ms": 58.09
+  },
+  "dev/fly-shuffled": {
+   "queries": 24,
+   "recall@5": 0.924,
+   "mrr@5": 0.884,
+   "abstain_correct": 0.6,
+   "false_abstain": 1.2,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 0.94,
+    "global": 1.0,
+    "morph": 0.84
+   },
+   "p50_ms": 67.25,
+   "p95_ms": 119.64,
+   "recall@5_sd": 0.026,
+   "mrr@5_sd": 0.023
+  },
+  "dev/hybrid": {
+   "queries": 24,
+   "recall@5": 1.0,
+   "mrr@5": 0.952,
+   "abstain_correct": 0.667,
+   "false_abstain": 0,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 1.0,
+    "global": 1.0,
+    "morph": 1.0
+   },
+   "p50_ms": 54.73,
+   "p95_ms": 187.96
+  },
+  "dev/hybrid-shuffled": {
+   "queries": 24,
+   "recall@5": 1.0,
+   "mrr@5": 0.976,
+   "abstain_correct": 0.667,
+   "false_abstain": 0,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 1.0,
+    "global": 1.0,
+    "morph": 1.0
+   },
+   "p50_ms": 60.142,
+   "p95_ms": 91.172,
+   "recall@5_sd": 0.0,
+   "mrr@5_sd": 0.0
+  },
+  "test/fts": {
+   "queries": 25,
+   "recall@5": 1.0,
+   "mrr@5": 0.976,
+   "abstain_correct": 0.75,
+   "false_abstain": 0,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 1.0,
+    "global": 1.0,
+    "morph": 1.0,
+    "paraphrase": 1.0,
+    "partial": 1.0
+   },
+   "p50_ms": 2.25,
+   "p95_ms": 6.19
+  },
+  "test/fly": {
+   "queries": 25,
+   "recall@5": 0.571,
+   "mrr@5": 0.448,
+   "abstain_correct": 0.5,
+   "false_abstain": 4,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 1.0,
+    "global": 1.0,
+    "morph": 0.57,
+    "paraphrase": 0.5,
+    "partial": 0.44
+   },
+   "p50_ms": 58.85,
+   "p95_ms": 96.36
+  },
+  "test/fly-shuffled": {
+   "queries": 25,
+   "recall@5": 0.581,
+   "mrr@5": 0.481,
+   "abstain_correct": 0.5,
+   "false_abstain": 4,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 1.0,
+    "global": 1.0,
+    "morph": 0.54,
+    "paraphrase": 0.5,
+    "partial": 0.49
+   },
+   "p50_ms": 64.09,
+   "p95_ms": 105.642,
+   "recall@5_sd": 0.04,
+   "mrr@5_sd": 0.013
+  },
+  "test/hybrid": {
+   "queries": 25,
+   "recall@5": 1.0,
+   "mrr@5": 0.879,
+   "abstain_correct": 0.5,
+   "false_abstain": 0,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 1.0,
+    "global": 1.0,
+    "morph": 1.0,
+    "paraphrase": 1.0,
+    "partial": 1.0
+   },
+   "p50_ms": 35.39,
+   "p95_ms": 80.44
+  },
+  "test/hybrid-shuffled": {
+   "queries": 25,
+   "recall@5": 1.0,
+   "mrr@5": 0.908,
+   "abstain_correct": 0.5,
+   "false_abstain": 0,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 1.0,
+    "global": 1.0,
+    "morph": 1.0,
+    "paraphrase": 1.0,
+    "partial": 1.0
+   },
+   "p50_ms": 44.17,
+   "p95_ms": 89.432,
+   "recall@5_sd": 0.0,
+   "mrr@5_sd": 0.005
+  }
+ }
+}

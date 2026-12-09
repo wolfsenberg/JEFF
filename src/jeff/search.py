@@ -86,13 +86,18 @@ def fly_search(con: sqlite3.Connection, circuit, params, notes: list[Note], jour
         return []
     tag = f"{circuit.label}|{params.tag()}"
     if memo is not None and tag in memo:
-        fps, familiarity = memo[tag]
+        fps, familiarity, seen = memo[tag]
     else:
         fps = _note_fingerprints(con, circuit, params, notes, tag)
-        familiarity = mb.kc_familiarity(fps.values())
+        # Familiarity = what the fly met before your journal (background) + your journal itself.
+        familiarity, seen = circuit.background(params)
+        familiarity = dict(familiarity)
+        for k, c in mb.kc_familiarity(fps.values()).items():
+            familiarity[k] = familiarity.get(k, 0) + c
+        seen += len(fps)
         if memo is not None:
-            memo[tag] = (fps, familiarity)
-    weights = mb.habituation_weights(familiarity, len(fps), q)
+            memo[tag] = (fps, familiarity, seen)
+    weights = mb.habituation_weights(familiarity, seen, q)
     total = sum(weights.values())
     hits: list[Hit] = []
     for n in notes:
@@ -105,6 +110,10 @@ def fly_search(con: sqlite3.Connection, circuit, params, notes: list[Note], jour
             hits.append(Hit(n.id, n.type, n.scope, n.created, rel, n.title, snippet, round(s, 4)))
     hits.sort(key=lambda h: (-h.score, h.id))
     return hits[: max(1, min(limit, 50))]
+
+
+def note_fingerprints(con: sqlite3.Connection, circuit, params, notes: list[Note]) -> dict[str, frozenset[int]]:
+    return _note_fingerprints(con, circuit, params, notes, f"{circuit.label}|{params.tag()}")
 
 
 def _note_fingerprints(con: sqlite3.Connection, circuit, params, notes: list[Note], tag: str) -> dict[str, frozenset[int]]:
