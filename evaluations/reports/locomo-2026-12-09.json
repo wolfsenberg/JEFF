@@ -1,0 +1,108 @@
+{
+ "benchmark": "LoCoMo (locomo10)",
+ "date": "2026-12-09",
+ "source": {
+  "url": "https://raw.githubusercontent.com/snap-research/locomo/3eb6f2c585f5e1699204e3c3bdf7adc5c28cb376/data/locomo10.json",
+  "sha256": "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4",
+  "bytes": 2805274,
+  "license": "CC BY-NC 4.0",
+  "cite": "Maharana et al., Evaluating Very Long-Term Conversational Memory of LLM Agents, ACL 2024"
+ },
+ "conversations": 10,
+ "turns": 5882,
+ "questions": 1535,
+ "skipped": 5,
+ "chance_recall@10": 0.026,
+ "fly_params": {
+  "saved settings": {
+   "pn_per_feature": 4,
+   "trigram_weight": 0.5,
+   "title_weight": 2.0,
+   "note_active": 0.2,
+   "query_active": 0.1,
+   "threshold": 0.4
+  }
+ },
+ "minutes": 13.5,
+ "results": {
+  "keyword (SQLite FTS5 / BM25)": {
+   "questions": 1535,
+   "recall@5": 0.615,
+   "recall@10": 0.69,
+   "all_evidence@10": 0.568,
+   "mrr@10": 0.468,
+   "empty_answers": 0,
+   "recall@10_by_category": {
+    "multi-hop": 0.592,
+    "temporal": 0.741,
+    "open-domain": 0.402,
+    "single-hop": 0.735
+   },
+   "p50_ms": 1.23
+  },
+  "fly, real wiring": {
+   "questions": 1535,
+   "recall@5": 0.212,
+   "recall@10": 0.266,
+   "all_evidence@10": 0.214,
+   "mrr@10": 0.152,
+   "empty_answers": 27,
+   "recall@10_by_category": {
+    "multi-hop": 0.213,
+    "temporal": 0.272,
+    "open-domain": 0.098,
+    "single-hop": 0.301
+   },
+   "p50_ms": 22.77
+  },
+  "fly, real wiring, ranking only": {
+   "questions": 1535,
+   "recall@5": 0.22,
+   "recall@10": 0.287,
+   "all_evidence@10": 0.229,
+   "mrr@10": 0.158,
+   "empty_answers": 0,
+   "recall@10_by_category": {
+    "multi-hop": 0.227,
+    "temporal": 0.284,
+    "open-domain": 0.152,
+    "single-hop": 0.322
+   },
+   "p50_ms": 24.13
+  },
+  "fly, shuffled wiring, ranking only": {
+   "questions": 1535,
+   "recall@5": 0.227,
+   "recall@10": 0.297,
+   "all_evidence@10": 0.235,
+   "mrr@10": 0.164,
+   "empty_answers": 0,
+   "recall@10_by_category": {
+    "multi-hop": 0.24,
+    "temporal": 0.293,
+    "open-domain": 0.163,
+    "single-hop": 0.332
+   },
+   "p50_ms": 46.43,
+   "recall@5_sd": 0.002,
+   "recall@10_sd": 0.003,
+   "all_evidence@10_sd": 0.001,
+   "mrr@10_sd": 0.002
+  },
+  "hybrid (keyword + real fly)": {
+   "questions": 1535,
+   "recall@5": 0.492,
+   "recall@10": 0.636,
+   "all_evidence@10": 0.513,
+   "mrr@10": 0.323,
+   "empty_answers": 0,
+   "recall@10_by_category": {
+    "multi-hop": 0.532,
+    "temporal": 0.697,
+    "open-domain": 0.37,
+    "single-hop": 0.677
+   },
+   "p50_ms": 28.28
+  }
+ }
+}

@@ -63,6 +63,13 @@ wiring, and results are published whether the fly wins or loses.
 - [x] `jeff install-hook --codex`
 - [x] Parity tests: CLI root vs subfolder vs MCP identical; cross-agent duplicate detection; sandboxed cache
 
+## Phase 3d: public evidence
+
+- [x] `jeff bench locomo`: pinned, checksummed LoCoMo; keyword R@10 0.69, fly 0.29 vs shuffled 0.30, hybrid 0.64 (chance 0.03)
+- [x] `jeff bench tokens`: session start ≈232 tokens, recall ≈204 (text) / 346 (MCP, compact JSON)
+- [x] Prior fly-wiring work cited; JEFF's result presented as an independent replication
+- [ ] LongMemEval (≈280 MB; needs the owner's approval to download)
+
 ## Phase 4: compass, forgetting, sleep
 
 - [ ] Central-complex ring as current-project tracker (vs last-folder baseline)

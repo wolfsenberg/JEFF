@@ -225,10 +225,37 @@ Held-out test queries, 935 synthetic memories ([full report](evaluations/reports
 
 What this says, plainly:
 
-- **The real wiring does not beat shuffled wiring.** Rewiring PN→KC connections while keeping every neuron's degree and synapse weights gives the same retrieval quality. This is consistent with the finding that projection-neuron inputs to Kenyon cells are close to random (Caron et al., *Nature*, 2013), and it is the honest answer to JEFF's first research question.
+- **The real wiring does not beat shuffled wiring.** Rewiring PN→KC connections while keeping every neuron's degree and synapse weights gives the same retrieval quality. This is consistent with the finding that projection-neuron inputs to Kenyon cells are close to random (Caron et al., *Nature*, 2013). It is an independent replication, not a discovery: [fly-novelty-scada](https://github.com/kwwaleszczynski-del/fly-novelty-scada) found the same with real FlyWire wiring against degree-preserving shuffles for novelty detection, and [FlyHash-Connectome](https://github.com/ssenge/FlyHash-Connectome) concluded that the mushroom body hashes well because of its shape, not its specific wiring. The fly hashing idea itself is from Dasgupta, Stevens and Navlakha (*Science*, 2017).
 - **The fly is not yet a better search engine.** Keyword search wins on this set, and adding the fly to it lowers accuracy slightly. Keyword search therefore stays the default; `--engine fly` and `--engine hybrid` are experimental.
 - **Small journals get answers, but the fly over-answers.** Habituation starts from a fixed background of 600 random "smells", so a journal with three notes no longer stays silent. The flip side: the fly correctly says "nothing found" for only half of the unrelated test questions (keyword search: 75 %), and in a tiny journal it will sometimes match "banana bread recipe" to an unrelated memory.
 - The test set is small (25 held-out queries), so differences of a few points are noise.
+
+### On a public benchmark: LoCoMo
+
+`jeff bench locomo` scores the engines on [LoCoMo](https://github.com/snap-research/locomo) (Maharana et al., ACL 2024): 10 long conversations, 5,882 turns stored as one memory each, 1,535 questions with labelled evidence turns. The data is downloaded from a pinned commit, checked by SHA-256 and never committed; nothing is tuned on it ([full report](evaluations/reports/locomo-2026-12-09.md)).
+
+| Engine | Recall@5 | Recall@10 | MRR@10 | p50 ms |
+| --- | --- | --- | --- | --- |
+| Chance | | 0.03 | | |
+| Keyword (SQLite FTS5 / BM25) | 0.62 | 0.69 | 0.47 | 1 |
+| Fly, real wiring (ranking only) | 0.22 | 0.29 | 0.16 | 24 |
+| Fly, shuffled wiring (3 seeds) | 0.23 | 0.30 | 0.16 | 46 |
+| Hybrid (keyword + real fly) | 0.49 | 0.64 | 0.32 | 28 |
+
+On someone else's data the picture is the same, only clearer: keyword search is strong, the fly is far behind, real and shuffled wiring are equal, and the fly drags the hybrid below keyword search. Other tools' LoCoMo numbers are only comparable if they also score turn-level evidence retrieval on categories 1-4.
+
+### Context cost
+
+JEFF is cheap to keep around (`jeff bench tokens`, [report](evaluations/reports/tokens-2026-12-09.md); tokens estimated as characters / 4 on the 935-memory lab journal):
+
+| What | ≈ tokens | When |
+| --- | --- | --- |
+| Session start (`jeff sniff --hook`) | 232 (max 240) | once per session, if the hook is installed |
+| One recall, text / over MCP | 204 / 346 | per question |
+| Skill descriptions the model sees | 155 | per request |
+| MCP tool definitions | 694 | per request, MCP clients only |
+
+Memories are short notes you approved; JEFF never replays transcripts into the context.
 
 ### Learning from feedback (built, not yet benchmarked)
 
