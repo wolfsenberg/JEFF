@@ -441,7 +441,38 @@ def cmd_mcp(args: argparse.Namespace) -> int:
     return serve()
 
 
+def cmd_bench(args: argparse.Namespace) -> int:
+    from .bench import run_locomo, run_tokens
+
+    cfg = config.load()
+    if args.suite == "tokens":
+        cases = Path(__file__).resolve().parents[2] / "evaluations" / "cases" / "recall_v1.json"
+        out = Path(args.out) if args.out else cfg.home / "lab"
+        say("[JEFF] Context cost: how many tokens JEFF adds to an agent's context…")
+        report = run_tokens(cases, out, log=say)
+        say(report.read_text(encoding="utf-8"))
+        return 0
+    _, params = load_brain(cfg)
+    if params is None:
+        from .brain.mushroom import Params
+
+        params = Params()
+    out = Path(args.out) if args.out else cfg.home / "lab"
+    say("[JEFF] Public benchmark: LoCoMo (scores only; the data stays outside git).")
+    report = run_locomo(cfg.home, cfg.circuit_file, params, out, log=say)
+    data = json.loads(report.with_suffix(".json").read_text(encoding="utf-8"))
+    say(f"Chance recall@10: {data['chance_recall@10']}")
+    say("Engine                                 Recall@5  Recall@10  MRR@10")
+    for name, m in data["results"].items():
+        say(f"  {name:<36} {m['recall@5']!s:<9} {m['recall@10']!s:<10} {m['mrr@10']}")
+    say(f"Report: {report}")
+    return 0
+
+
 def register(sub, add) -> None:
+    sp = add("bench", cmd_bench, "Score JEFF's search engines on a public benchmark (LoCoMo).", json_flag=False)
+    sp.add_argument("suite", choices=("locomo", "tokens"))
+    sp.add_argument("--out", help="report folder (default: <JEFF_HOME>/lab)")
     add("mcp", cmd_mcp, "Serve JEFF over MCP (stdio) for any MCP client: Claude Code, Codex, Cursor, Gemini CLI...",
         json_flag=False)
     sp = add("install-hook", cmd_install_hook, "Start every Claude Code (or Codex) session with what JEFF remembers.",

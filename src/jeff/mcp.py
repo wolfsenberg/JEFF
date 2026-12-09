@@ -115,7 +115,15 @@ def call_tool(name: str, args: dict) -> tuple[str, bool]:
     else:
         return f"unknown tool: {name}", True
     code, out, err = run_cli(argv)
-    return (out.strip() or err.strip()), code != 0
+    return compact(out.strip() or err.strip()), code != 0
+
+
+def compact(text: str) -> str:
+    """Same JSON, no indentation: models pay for every whitespace token."""
+    try:
+        return json.dumps(json.loads(text), ensure_ascii=False, separators=(",", ":"))
+    except json.JSONDecodeError:
+        return text
 
 
 def _log(args: dict) -> tuple[str, bool]:
@@ -137,12 +145,12 @@ def _log(args: dict) -> tuple[str, bool]:
     if rc != 0:
         return out.strip() or err.strip(), True
     if given:
-        return out.strip(), False
+        return compact(out.strip()), False
     data = json.loads(out)
     data["approval"] = code
     data["next"] = ("Show this preview to the user. Only if they approve, call jeff_log again with the same notes "
                     f"and approval \"{code}\".")
-    return json.dumps(data, ensure_ascii=False), False
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")), False
 
 
 def handle(msg: dict) -> dict | None:
