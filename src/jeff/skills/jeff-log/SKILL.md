@@ -42,6 +42,11 @@ Optional focus from the user: $ARGUMENTS
    `scope` is `project` (the current repo, detected by JEFF) or `global` (applies everywhere; preferences default to global).
    Use `"source": "codex"` when running in Codex.
 
+   **When a memory changes an earlier one** (a decision was reversed, a preference changed), first run
+   `jeff recall "<topic>"` to find the old memory's id, then add `"supersedes": "<old id>"` to the new note.
+   The old memory is kept in the journal and git history, but marked superseded and no longer recalled.
+   If the preview warns about a same-title memory, ask the user whether the new one replaces it.
+
 3. **Preview.** From the current working directory run:
    `jeff log --file <payload-path>`
    Show the user the preview as printed.

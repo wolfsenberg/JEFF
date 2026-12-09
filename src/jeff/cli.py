@@ -20,7 +20,7 @@ EXIT = {"INVALID_INPUT": 2, "FORBIDDEN_SCOPE": 2, "CONFLICT": 3, "NOT_FOUND": 4,
         "NOT_INITIALIZED": 5, "STORAGE_ERROR": 6, "GIT_ERROR": 7, "SIMULATION_UNAVAILABLE": 8, "SYNC_BLOCKED": 9}
 
 SKILLS = ("jeff-log", "jeff-recall", "jeff-status", "jeff-rate", "jeff-forget", "jeff-rewind", "jeff-sniff",
-          "jeff-sync", "jeff-dream")
+          "jeff-sync", "jeff-dream", "jeff-evolve")
 
 
 def say(msg: str = "") -> None:
@@ -161,6 +161,24 @@ def _read_payload(file: str) -> Any:
         raise JeffError("INVALID_INPUT", f"payload is not valid JSON ({e.msg} at line {e.lineno})") from e
 
 
+def _log_payload(args: argparse.Namespace) -> Any:
+    """A JSON payload (--file), or one memory built from flags (--type/--title/--body)."""
+    quick = any(getattr(args, k) for k in ("type", "title", "body", "tags", "scope", "supersedes"))
+    if args.file and quick:
+        raise JeffError("INVALID_INPUT", "use either --file or --type/--title/--body, not both")
+    if args.file:
+        return _read_payload(args.file)
+    if not (args.type and args.title and args.body):
+        raise JeffError("INVALID_INPUT", "give --file payload.json, or --type, --title and --body")
+    item: dict[str, Any] = {"type": args.type, "title": args.title, "body": args.body,
+                            "tags": [t for t in (args.tags or "").split(",") if t.strip()]}
+    if args.scope:
+        item["scope"] = args.scope
+    if args.supersedes:
+        item["supersedes"] = args.supersedes
+    return {"source": "cli", "notes": [item]}
+
+
 def fly_novelty(cfg: config.Config, j: Journal, drafts: list) -> dict[int, dict]:
     """For each draft, the most similar existing memory according to the fly (empty if no brain)."""
     if not drafts:
@@ -186,14 +204,15 @@ def cmd_log(args: argparse.Namespace) -> int:
     cfg = config.load()
     j = Journal(cfg)
     j.require()
-    payload = _read_payload(args.file)
+    payload = _log_payload(args)
     project = detect_project(args, cfg.journal)
 
     if not args.apply:
         plan = j.plan(payload, project)
         data = {
             "mode": "preview", "key": plan.key, "project": project,
-            "accepted": [{"index": i, "type": n.type, "title": n.title, "scope": n.scope, "tags": n.tags, "body": n.body}
+            "accepted": [{"index": i, "type": n.type, "title": n.title, "scope": n.scope, "tags": n.tags, "body": n.body,
+                          "supersedes": plan.supersedes[i].id if i in plan.supersedes else None}
                          for i, n in enumerate(plan.accepted)],
             "duplicates": plan.duplicates, "rejected": plan.rejected, "warnings": plan.warnings,
         }
@@ -204,6 +223,9 @@ def cmd_log(args: argparse.Namespace) -> int:
         for i, n in enumerate(plan.accepted):
             lines += [f"  + {n.type:<10} {n.title}   [{n.scope}]" + (f"  #{' #'.join(n.tags)}" if n.tags else ""),
                       *(f"      {line}" for line in n.body.splitlines()[:6])]
+            if i in plan.supersedes:
+                old = plan.supersedes[i]
+                lines.append(f"      replaces \"{old.title}\" ({old.id}), which will be marked superseded")
             if i in smells:
                 s = smells[i]
                 lines.append(f"      fly: smells like \"{s['title']}\" ({s['score']:.2f})" if s["title"]
@@ -231,6 +253,8 @@ def cmd_log(args: argparse.Namespace) -> int:
     for a in r["added"]:
         lines.append(f"  + {a['type']:<10} {a['title']}  [{a['scope']}]  {a['id']}"
                      + (f"  commit {a['commit'][:10]}" if a["commit"] else ""))
+        if a.get("supersedes"):
+            lines.append(f"      replaces {a['supersedes']} (now superseded; still in the journal and git history)")
     for x in r["rejected"]:
         lines.append(f"  x note {x['index']}: {x['reason']}")
     for w in r["warnings"]:
@@ -377,7 +401,7 @@ def cmd_brain(args: argparse.Namespace) -> int:
         return 0
     data = {"built": True, "label": circuit.label, "counts": circuit.info["counts"],
             "sources": circuit.info["sources"], "params": params.__dict__,
-            "params_source": "tuned by jeff lab" if cfg.params_file.exists() else "defaults"}
+            "params_source": "saved by jeff lab or jeff evolve" if cfg.params_file.exists() else "defaults"}
     c = data["counts"]
     text = "\n".join([
         f"[JEFF] Fly brain: {circuit.label}",
@@ -416,6 +440,36 @@ def cmd_lab(args: argparse.Namespace) -> int:
         say(f"  {eng:<18} {m['recall@5']!s:<9} {m['mrr@5']!s:<6} {m['abstain_correct']}")
     say(f"Report: {report}")
     say(f"Tuned fly parameters saved for recall: {cfg.params_file}")
+    return 0
+
+
+def cmd_evolve(args: argparse.Namespace) -> int:
+    cfg = config.load()
+    if not cfg.circuit_file.exists():
+        raise JeffError("SIMULATION_UNAVAILABLE", "fly brain not built. Run: jeff brain download, then jeff brain build")
+    if not (2 <= args.population <= 50 and 1 <= args.generations <= 30):
+        raise JeffError("INVALID_INPUT", "--population must be 2-50 and --generations 1-30")
+    from .brain.evolve import run_evolve
+
+    cases = Path(args.cases) if args.cases else Path(__file__).resolve().parents[2] / "evaluations" / "cases" / "recall_v1.json"
+    if not cases.exists():
+        raise JeffError("INVALID_INPUT", f"case set not found: {cases}")
+    out = Path(args.out) if args.out else cfg.home / "lab"
+    say("[JEFF] Evolution: breeding flies on synthetic data. No real flies were harmed.")
+    report = run_evolve(cfg.circuit_file, cases, out, seed=args.seed, population=args.population,
+                        generations=args.generations, log=say)
+    result = json.loads(report.with_suffix(".json").read_text(encoding="utf-8"))
+    say("Held-out test            Recall@5  MRR@5  Abstain")
+    for name in ("fts", "ancestor (defaults)", "jeff lab grid", "random search", "evolved", "evolved, shuffled wiring"):
+        m = result["results"][name]["test"]
+        say(f"  {name:<24} {m['recall@5']!s:<9} {m['mrr@5']!s:<6} {m['abstain_correct']}")
+    say(f"Report: {report}")
+    if args.adopt:
+        cfg.params_file.parent.mkdir(parents=True, exist_ok=True)
+        cfg.params_file.write_text(json.dumps(result["params"]["evolved"], indent=1), encoding="utf-8")
+        say(f"Evolved genes adopted for recall: {cfg.params_file}")
+    else:
+        say("Recall settings unchanged. Add --adopt to use the evolved genes.")
     return 0
 
 
@@ -461,8 +515,14 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--journal", help="journal folder (default ~/jeff-journal)")
     add("doctor", cmd_doctor, "Check that JEFF can run here.")
     add("status", cmd_status, "Memory counts, git streak and sync state.", project=True)
-    sp = add("log", cmd_log, "Preview (default) or save memories from a JSON payload.", project=True)
-    sp.add_argument("--file", required=True, help="payload JSON file, or - for stdin")
+    sp = add("log", cmd_log, "Preview (default) or save memories, from a JSON payload or flags.", project=True)
+    sp.add_argument("--file", help="payload JSON file, or - for stdin")
+    sp.add_argument("--type", choices=TYPES, help="quick capture: memory type")
+    sp.add_argument("--title", help="quick capture: one-line title")
+    sp.add_argument("--body", help="quick capture: the memory itself")
+    sp.add_argument("--tags", help="quick capture: comma-separated tags")
+    sp.add_argument("--scope", choices=("project", "global"), help="quick capture: scope")
+    sp.add_argument("--supersedes", metavar="ID", help="this memory replaces an older one (marked superseded)")
     sp.add_argument("--apply", action="store_true", help="save and commit (default is preview only)")
     sp = add("recall", cmd_recall, "Search memories in this project + global scope.", project=True)
     sp.add_argument("query")
@@ -474,6 +534,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp = add("brain", cmd_brain, "Fly brain: download data, build the mushroom body, show what it is.")
     sp.add_argument("action", choices=("info", "download", "build"), nargs="?", default="info")
     sp = add("lab", cmd_lab, "Benchmark fly search vs shuffled wiring vs keyword search.", json_flag=False)
+    sp.add_argument("--cases", help="case set JSON (default: evaluations/cases/recall_v1.json)")
+    sp.add_argument("--out", help="report folder (default: <JEFF_HOME>/lab)")
+    sp = add("evolve", cmd_evolve, "Breed generations of flies; benchmark against random search.", json_flag=False)
+    sp.add_argument("--generations", type=int, default=6)
+    sp.add_argument("--population", type=int, default=10)
+    sp.add_argument("--seed", type=int, default=0)
+    sp.add_argument("--adopt", action="store_true", help="save the evolved genes as the recall settings")
     sp.add_argument("--cases", help="case set JSON (default: evaluations/cases/recall_v1.json)")
     sp.add_argument("--out", help="report folder (default: <JEFF_HOME>/lab)")
     sp = add("list", cmd_list, "List recent memories.")

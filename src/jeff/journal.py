@@ -54,6 +54,7 @@ class Plan:
     duplicates: list[dict[str, Any]] = field(default_factory=list)
     rejected: list[dict[str, Any]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    supersedes: dict[int, Note] = field(default_factory=dict)  # accepted index -> the active memory it replaces
 
 
 def _key_and_hash(payload: Any) -> tuple[str, str]:
@@ -160,17 +161,44 @@ class Journal:
             if draft.hash in seen:
                 plan.duplicates.append({"index": i, "title": draft.title, "existing_id": f"(same as note {seen[draft.hash]})"})
                 continue
+            old = None
+            if item.get("supersedes") not in (None, ""):
+                try:
+                    old = self._resolve_supersedes(item["supersedes"], draft, existing, plan)
+                except JeffError as e:
+                    plan.rejected.append({"index": i, "reason": e.message})
+                    continue
             seen[draft.hash] = i
             same = by_title.get((draft.scope, N.normalize(draft.title)))
-            if same:
+            if old is not None:
+                plan.supersedes[len(plan.accepted)] = old
+            elif same:
                 plan.warnings.append(
                     f"note {i}: same title as {same.id} in {draft.scope} with different content "
-                    "(possible update or contradiction; both kept)"
+                    f"(possible update or contradiction; both kept). To replace it, add supersedes: {same.id}"
                 )
             plan.accepted.append(draft)
         if partial:
             plan.warnings.append("context was partial (earlier conversation was compacted or truncated)")
         return plan
+
+    def _resolve_supersedes(self, ref: Any, draft: Note, existing: list[Note], plan: Plan) -> Note:
+        if not isinstance(ref, str) or not ref.strip():
+            raise JeffError("INVALID_INPUT", "supersedes must be a memory id")
+        ref = ref.strip()
+        matches = [n for n in existing if n.id == ref] or [n for n in existing if n.id.startswith(ref)]
+        if not matches:
+            raise JeffError("NOT_FOUND", f"supersedes: no memory with id '{ref}'")
+        if len(matches) > 1:
+            raise JeffError("AMBIGUOUS", f"supersedes: '{ref}' matches {len(matches)} memories")
+        old = matches[0]
+        if old.status != "active":
+            raise JeffError("INVALID_INPUT", f"supersedes: {old.id} is already {old.status}")
+        if old.scope != draft.scope:
+            raise JeffError("FORBIDDEN_SCOPE", f"supersedes: {old.id} is in {old.scope}, the new memory in {draft.scope}")
+        if any(o.id == old.id for o in plan.supersedes.values()):
+            raise JeffError("INVALID_INPUT", f"supersedes: {old.id} is already replaced by another note in this payload")
+        return old
 
     def _validate_item(self, item: Any, project: str | None, source: str, created: str) -> Note:
         if not isinstance(item, dict):
@@ -234,7 +262,8 @@ class Journal:
         all_notes = self.load_notes()
         warnings = list(plan.warnings)
         added: list[dict[str, Any]] = []
-        for note in plan.accepted:
+        for idx, note in enumerate(plan.accepted):
+            old = plan.supersedes.get(idx)
             rel = N.rel_path(note)
             if (self.root / rel).exists():
                 note.id = f"{note.id}-{note.hash[4:8]}"
@@ -244,18 +273,30 @@ class Journal:
             path.write_text(N.render(note), encoding="utf-8", newline="\n")
             note.path = path
             all_notes.append(note)
+            paths = [rel.as_posix(), "INDEX.md"]
+            if old is not None:
+                # The replaced memory stays in the journal and in git history, marked superseded.
+                old.status = "superseded"
+                assert old.path is not None
+                old.path.write_text(N.render(old), encoding="utf-8", newline="\n")
+                for n in all_notes:
+                    if n.id == old.id:
+                        n.status = "superseded"
+                paths.append(self._rel(old))
             self.write_index(all_notes)
             message = (
                 f"jeff(log): {note.type}: {note.title}\n\n"
-                f"Scope: {note.scope}\nSource: {note.source}\nLogged-by: jeff {__version__}"
+                f"Scope: {note.scope}\nSource: {note.source}\n"
+                + (f"Supersedes: {old.id}\n" if old is not None else "")
+                + f"Logged-by: jeff {__version__}"
             )
             sha: str | None = None
             try:
-                sha = gitops.commit_paths(self.root, [rel.as_posix(), "INDEX.md"], message)
+                sha = gitops.commit_paths(self.root, paths, message)
             except gitops.GitError as e:
                 warnings.append(f"{note.id}: saved on disk but git commit failed ({e})")
             added.append({"id": note.id, "type": note.type, "title": note.title, "scope": note.scope,
-                          "path": rel.as_posix(), "commit": sha})
+                          "path": rel.as_posix(), "commit": sha, "supersedes": old.id if old is not None else None})
 
         receipt: dict[str, Any] = {
             "key": key,

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import copy
+import json
 import re
 from collections import Counter
 from datetime import datetime, timezone
@@ -162,6 +164,16 @@ def project_smell(root: Path, name: str) -> str:
 
 
 def cmd_sniff(args: argparse.Namespace) -> int:
+    if args.hook:
+        # A session-start hook must never break or block the session: any failure means "no context today".
+        try:
+            return _sniff(args)
+        except Exception:  # noqa: BLE001
+            return 0
+    return _sniff(args)
+
+
+def _sniff(args: argparse.Namespace) -> int:
     cfg = config.load()
     j = Journal(cfg)
     j.require()
@@ -347,7 +359,85 @@ def cmd_dream(args: argparse.Namespace) -> int:
     return 0
 
 
+HOOK_COMMAND = "jeff sniff --hook"
+
+
+def _hook_groups(settings: dict, path: Path) -> list:
+    hooks = settings.get("hooks", {})
+    if not isinstance(hooks, dict) or not isinstance(hooks.get("SessionStart", []), list):
+        raise JeffError("INVALID_INPUT", f"{path}: unexpected 'hooks' layout; JEFF will not touch it")
+    return hooks.get("SessionStart", [])
+
+
+def _is_jeff(h: Any) -> bool:
+    return isinstance(h, dict) and h.get("command") == HOOK_COMMAND
+
+
+def cmd_install_hook(args: argparse.Namespace) -> int:
+    """Add (or with --remove, take out) a Claude Code SessionStart hook running `jeff sniff --hook`.
+    Preview by default; --apply writes the settings file after backing it up."""
+    path = Path(args.settings) if args.settings else Path.home() / ".claude" / "settings.json"
+    settings: dict = {}
+    if path.exists():
+        raw = path.read_text(encoding="utf-8-sig")
+        try:
+            settings = json.loads(raw) if raw.strip() else {}
+        except json.JSONDecodeError as e:
+            raise JeffError("INVALID_INPUT", f"{path} is not valid JSON ({e.msg}); fix it first, JEFF will not touch it") from e
+        if not isinstance(settings, dict):
+            raise JeffError("INVALID_INPUT", f"{path} is not a JSON object; JEFF will not touch it")
+    groups = _hook_groups(settings, path)
+    installed = any(_is_jeff(h) for g in groups if isinstance(g, dict) for h in g.get("hooks", []))
+    new = copy.deepcopy(settings)
+    if args.remove:
+        if not installed:
+            say(f"[JEFF] No JEFF hook in {path}. Nothing to remove.")
+            return 0
+        kept = []
+        for g in _hook_groups(new, path):
+            if isinstance(g, dict) and isinstance(g.get("hooks"), list):
+                g["hooks"] = [h for h in g["hooks"] if not _is_jeff(h)]
+                if not g["hooks"]:
+                    continue
+            kept.append(g)
+        if kept:
+            new["hooks"]["SessionStart"] = kept
+        else:
+            del new["hooks"]["SessionStart"]
+            if not new["hooks"]:
+                del new["hooks"]
+        change = f"remove the SessionStart hook '{HOOK_COMMAND}'"
+    else:
+        if installed:
+            say(f"[JEFF] Hook already installed in {path}. Each new session starts with what JEFF remembers.")
+            return 0
+        new.setdefault("hooks", {}).setdefault("SessionStart", []).append(
+            {"hooks": [{"type": "command", "command": HOOK_COMMAND, "timeout": 15}]})
+        change = f"add a SessionStart hook running '{HOOK_COMMAND}' (read-only; prints this project's memories)"
+    if not args.apply:
+        say(f"[JEFF] Preview (nothing changed): {change}")
+        say(f"  file: {path}" + ("" if path.exists() else " (will be created)"))
+        if not args.remove:
+            say("  adds: " + json.dumps(new["hooks"]["SessionStart"][-1]))
+        say("Run again with --apply to write it" + (" (a backup is kept next to it)." if path.exists() else "."))
+        return 0
+    if path.exists():
+        backup = path.with_name(path.name + ".jeff-backup")
+        backup.write_bytes(path.read_bytes())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(new, indent=2) + "\n", encoding="utf-8")
+    say(f"[JEFF] Done: {change}.")
+    say(f"  file: {path}" + (f" · backup: {path.name}.jeff-backup" if path.with_name(path.name + '.jeff-backup').exists() else ""))
+    if not args.remove:
+        say("  Undo any time with: jeff install-hook --remove --apply")
+    return 0
+
+
 def register(sub, add) -> None:
+    sp = add("install-hook", cmd_install_hook, "Start every Claude Code session with what JEFF remembers.", json_flag=False)
+    sp.add_argument("--apply", action="store_true", help="write the settings file (default: preview)")
+    sp.add_argument("--remove", action="store_true", help="take the hook out again")
+    sp.add_argument("--settings", help="settings file (default: ~/.claude/settings.json)")
     sp = add("rate", cmd_rate, "Rate a memory (good/bad/wrong); the fly learns from it.")
     sp.add_argument("id")
     sp.add_argument("action", choices=("good", "bad", "wrong"))

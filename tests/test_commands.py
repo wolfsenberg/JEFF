@@ -225,3 +225,95 @@ def test_all_skills_ship(env):
     for name in cli.SKILLS:
         text = (root / name / "SKILL.md").read_text(encoding="utf-8")
         assert text.startswith("---\nname: " + name)
+
+
+# ---------- supersede and quick capture ----------
+
+def test_quick_capture_previews_then_saves(env, capsys):
+    argv = ["log", "--type", "decision", "--title", "Use SQLite for the cache", "--body", "One file, no server.",
+            "--tags", "db,cache", "--scope", "global"]
+    _, prev = out_json(capsys, argv)
+    assert prev["mode"] == "preview" and prev["accepted"][0]["tags"] == ["db", "cache"]
+    assert ids() == []
+    assert cli.main(argv + ["--apply"]) == 0
+    assert len(ids()) == 1
+    assert cli.main(["log", "--title", "half a memory"]) == 2
+    assert cli.main(["log", "--file", "x.json", "--title", "both"]) == 2
+
+
+def test_supersede_replaces_without_losing_history(env, capsys):
+    log(env, NOTES)
+    old = next(n.id for n in Journal(config.load()).load_notes() if "PostgreSQL" in n.title)
+    before = commits(env)
+    argv = ["log", "--type", "decision", "--title", "Use SQLite for production", "--body", "Postgres was overkill.",
+            "--scope", "global", "--supersedes", old[:14]]
+    _, prev = out_json(capsys, argv)
+    assert prev["accepted"][0]["supersedes"] == old
+    assert Journal(config.load()).get(old).status == "active"  # preview changes nothing
+    _, rec = out_json(capsys, argv + ["--apply"])
+    assert rec["added"][0]["supersedes"] == old
+    assert Journal(config.load()).get(old).status == "superseded"
+    _, hits = out_json(capsys, ["recall", "postgresql production"])
+    assert all(h["id"] != old for h in hits["results"])
+    # one commit holds both the new memory and the status change
+    j = env / "journal"
+    assert commits(env) >= before
+    msg = subprocess.run(["git", "-C", str(j), "log", "-1", "--format=%B"], capture_output=True, text=True).stdout
+    assert f"Supersedes: {old}" in msg
+    changed = subprocess.run(["git", "-C", str(j), "show", "--name-only", "--format=", "HEAD"],
+                             capture_output=True, text=True).stdout
+    assert old in changed
+
+
+def test_supersede_rules(env, capsys):
+    log(env, NOTES)
+    pg = next(n.id for n in Journal(config.load()).load_notes() if "PostgreSQL" in n.title)
+    base = ["log", "--type", "decision", "--title", "Something else", "--body", "Changed my mind."]
+    _, r = out_json(capsys, base + ["--scope", "global", "--supersedes", "nope"])
+    assert r["rejected"] and "no memory" in r["rejected"][0]["reason"]
+    _, r = out_json(capsys, base + ["--scope", "project", "--project", "x", "--supersedes", pg])
+    assert r["rejected"] and "global" in r["rejected"][0]["reason"]
+    out_json(capsys, ["rate", pg, "wrong"])
+    _, r = out_json(capsys, base + ["--scope", "global", "--supersedes", pg])
+    assert r["rejected"] and "disputed" in r["rejected"][0]["reason"]
+
+
+def test_same_title_warning_suggests_supersedes(env, capsys):
+    log(env, NOTES)
+    _, r = out_json(capsys, ["log", "--type", "decision", "--title", "Use PostgreSQL for production",
+                             "--body", "Different reason now.", "--scope", "global"])
+    assert any("supersedes" in w for w in r["warnings"])
+
+
+# ---------- session-start hook ----------
+
+def test_install_hook_previews_applies_and_removes(env, capsys):
+    settings = env / "settings.json"
+    settings.write_text(json.dumps({"model": "x", "hooks": {"SessionStart": [
+        {"hooks": [{"type": "command", "command": "echo hi"}]}]}}), encoding="utf-8")
+    original = settings.read_text(encoding="utf-8")
+    assert cli.main(["install-hook", "--settings", str(settings)]) == 0
+    assert settings.read_text(encoding="utf-8") == original  # preview only
+    assert cli.main(["install-hook", "--settings", str(settings), "--apply"]) == 0
+    data = json.loads(settings.read_text(encoding="utf-8"))
+    cmds = [h["command"] for g in data["hooks"]["SessionStart"] for h in g["hooks"]]
+    assert cmds == ["echo hi", "jeff sniff --hook"] and data["model"] == "x"
+    assert (env / "settings.json.jeff-backup").read_text(encoding="utf-8") == original
+    assert cli.main(["install-hook", "--settings", str(settings), "--apply"]) == 0  # idempotent
+    assert len(json.loads(settings.read_text(encoding="utf-8"))["hooks"]["SessionStart"]) == 2
+    assert cli.main(["install-hook", "--settings", str(settings), "--remove", "--apply"]) == 0
+    assert json.loads(settings.read_text(encoding="utf-8")) == json.loads(original)
+
+
+def test_install_hook_refuses_broken_settings(env):
+    settings = env / "settings.json"
+    settings.write_text("{not json", encoding="utf-8")
+    assert cli.main(["install-hook", "--settings", str(settings), "--apply"]) == 2
+    assert settings.read_text(encoding="utf-8") == "{not json"
+
+
+def test_sniff_hook_never_fails(env, capsys, monkeypatch):
+    monkeypatch.setenv("JEFF_JOURNAL", str(env / "missing-journal"))
+    capsys.readouterr()
+    assert cli.main(["sniff", "--hook"]) == 0
+    assert capsys.readouterr().err == ""
