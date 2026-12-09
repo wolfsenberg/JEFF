@@ -129,7 +129,7 @@ def test_mcp_protocol_over_stdio(env):
     assert [r["id"] for r in replies] == [1, 2, 3, 4, None]  # the notification gets no reply
     assert replies[0]["result"]["serverInfo"]["name"] == "jeff"
     names = {t["name"] for t in replies[1]["result"]["tools"]}
-    assert names == {"jeff_recall", "jeff_sniff", "jeff_get", "jeff_log", "jeff_status"}
+    assert names == {"jeff_recall", "jeff_sniff", "jeff_why", "jeff_get", "jeff_log", "jeff_status"}
     assert replies[2]["result"]["isError"] is False
     assert replies[3]["error"]["code"] == -32601 and replies[4]["error"]["code"] == -32700
 

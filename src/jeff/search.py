@@ -175,7 +175,8 @@ def build_query(text: str) -> str | None:
     return " OR ".join(f'"{t}"*' for t in dict.fromkeys(tokens))
 
 
-def search(con: sqlite3.Connection, query: str, scopes: list[str] | None, limit: int = 5) -> list[Hit]:
+def search(con: sqlite3.Connection, query: str, scopes: list[str] | None, limit: int = 5,
+           statuses: tuple[str, ...] = ("active",)) -> list[Hit]:
     fts = build_query(query)
     if fts is None:
         return []
@@ -183,9 +184,9 @@ def search(con: sqlite3.Connection, query: str, scopes: list[str] | None, limit:
         "SELECT id,type,scope,created,path,title,"
         " snippet(mem, 7, '[', ']', '…', 14),"
         " bm25(mem, 0,0,0,0,0,0, 3.0, 1.0, 2.0) AS score"
-        " FROM mem WHERE mem MATCH ? AND status='active'"
+        f" FROM mem WHERE mem MATCH ? AND status IN ({','.join('?' * len(statuses))})"
     )
-    params: list[object] = [fts]
+    params: list[object] = [fts, *statuses]
     if scopes is not None:
         sql += f" AND scope IN ({','.join('?' * len(scopes))})"
         params += scopes

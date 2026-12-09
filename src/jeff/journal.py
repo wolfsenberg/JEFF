@@ -140,6 +140,9 @@ class Journal:
         existing = self.load_notes()
         by_hash = {n.hash: n for n in existing}
         by_title = {(n.scope, N.normalize(n.title)): n for n in existing if n.status == "active"}
+        from .lineage import Lineage, returns_to
+
+        lineage = Lineage(existing)
         created = N.utcnow()
         seen: dict[str, int] = {}
 
@@ -177,6 +180,13 @@ class Journal:
                     f"note {i}: same title as {same.id} in {draft.scope} with different content "
                     f"(possible update or contradiction; both kept). To replace it, add supersedes: {same.id}"
                 )
+            if old is None:
+                for r in returns_to(draft, existing, lineage):
+                    o, h = r["old"], r["head"]
+                    plan.warnings.append(
+                        f"note {i}: looks like a return to \"{o.title}\", which you replaced on {h.created[:10]} "
+                        f"with \"{h.title}\" [{h.id}]. If you are changing your mind again, add supersedes: {h.id}"
+                    )
             plan.accepted.append(draft)
         if partial:
             plan.warnings.append("context was partial (earlier conversation was compacted or truncated)")
@@ -264,6 +274,8 @@ class Journal:
         added: list[dict[str, Any]] = []
         for idx, note in enumerate(plan.accepted):
             old = plan.supersedes.get(idx)
+            if old is not None:
+                note.supersedes = old.id  # the link lives in the memory itself, not only in the commit message
             rel = N.rel_path(note)
             if (self.root / rel).exists():
                 note.id = f"{note.id}-{note.hash[4:8]}"

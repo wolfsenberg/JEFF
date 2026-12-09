@@ -1,0 +1,118 @@
+{
+  "name": "lineage_v2",
+  "about": "Held-out cases written without access to JEFF's code or lineage_v1.",
+  "chains": [
+    {"key": "pocketfit-state", "project": "pocketfit", "versions": [
+      {"title": "Use Redux Toolkit for PocketFit global state", "body": "Workouts, profile and settings live in one Redux store with slices and thunks.", "source": "codex"},
+      {"title": "Switch PocketFit global state to Zustand", "body": "Redux needed too much boilerplate for a small app; Zustand hooks are simpler and faster to write.", "source": "claude-code"}
+    ]},
+    {"key": "pocketfit-push", "project": "pocketfit", "versions": [
+      {"title": "Send PocketFit reminders with OneSignal", "body": "OneSignal handles workout reminder notifications on both iOS and Android.", "source": "cursor"},
+      {"title": "Move PocketFit push notifications to Firebase Cloud Messaging", "body": "OneSignal's free tier limits and extra SDK size were a problem, so reminders go through FCM.", "source": "codex"},
+      {"title": "Use the Expo push notification service for PocketFit", "body": "Maintaining FCM and APNs credentials separately was painful; Expo's push service wraps both behind one token.", "source": "claude-code"}
+    ]},
+    {"key": "pocketfit-offline", "project": "pocketfit", "versions": [
+      {"title": "Store offline workouts in local SQLite tables", "body": "Logged sets are written to SQLite on the device and uploaded when online.", "source": "codex"},
+      {"title": "Use WatermelonDB for PocketFit offline storage and sync", "body": "Hand-written SQLite sync code kept losing edits; WatermelonDB gives lazy loading and a sync protocol.", "source": "claude-code"}
+    ]},
+    {"key": "ingestor-orchestrator", "project": "ingestor", "versions": [
+      {"title": "Run ingest jobs from cron on the ETL VM", "body": "Each extract script is a crontab entry that runs nightly at 02:00.", "source": "cursor"},
+      {"title": "Orchestrate ingest with Apache Airflow", "body": "Cron gave no retries or dependency ordering, so jobs became Airflow DAGs.", "source": "codex"},
+      {"title": "Replace Airflow with Dagster for ingest orchestration", "body": "Airflow DAGs were hard to test locally; Dagster software-defined assets are testable and show lineage.", "source": "claude-code"}
+    ]},
+    {"key": "ingestor-format", "project": "ingestor", "versions": [
+      {"title": "Write staging extracts as CSV files", "body": "Each source table is dumped to a gzipped CSV file in the staging bucket.", "source": "codex"},
+      {"title": "Write staging extracts as Parquet", "body": "CSV lost types and quoting broke on free-text fields; Parquet keeps the schema and is much smaller.", "source": "claude-code"}
+    ]},
+    {"key": "ingestor-warehouse", "project": "ingestor", "versions": [
+      {"title": "Load ingested events into Postgres", "body": "The analytics warehouse is a single Postgres instance with one table per source.", "source": "cursor"},
+      {"title": "Move the ingest warehouse to ClickHouse", "body": "Postgres aggregations over a billion events took minutes; ClickHouse answers them in seconds.", "source": "codex"}
+    ]},
+    {"key": "dungeonlark-engine", "project": "dungeonlark", "versions": [
+      {"title": "Build Dungeonlark in Unity", "body": "Use Unity 2022 LTS with C# scripts for the roguelike prototype.", "source": "claude-code"},
+      {"title": "Port Dungeonlark to Godot 4", "body": "Unity's runtime fee changes made us nervous; Godot is open source and fine for a 2D game.", "source": "cursor"}
+    ]},
+    {"key": "dungeonlark-save", "project": "dungeonlark", "versions": [
+      {"title": "Save Dungeonlark runs as JSON files", "body": "Each run is written to a readable JSON file in the user data folder.", "source": "codex"},
+      {"title": "Save Dungeonlark runs as binary MessagePack", "body": "JSON saves were large and players edited them to cheat; MessagePack is compact and less tempting to edit.", "source": "claude-code"}
+    ]},
+    {"key": "homelab-dns", "project": "homelab", "versions": [
+      {"title": "Run Pi-hole for homelab DNS and ad blocking", "body": "Pi-hole on a Raspberry Pi serves DNS for the whole LAN.", "source": "cursor"},
+      {"title": "Replace Pi-hole with AdGuard Home", "body": "Pi-hole needed extra setup for encrypted upstream DNS; AdGuard Home supports DoH out of the box.", "source": "claude-code"}
+    ]},
+    {"key": "homelab-backup", "project": "homelab", "versions": [
+      {"title": "Back up the NAS nightly with rsync to a USB drive", "body": "An rsync cron job mirrors the NAS shares to an external USB disk every night.", "source": "codex"},
+      {"title": "Back up the NAS with restic to Backblaze B2", "body": "A single local USB copy is not off-site and has no versioning; restic gives encrypted snapshots in B2.", "source": "claude-code"}
+    ]},
+    {"key": "global-formatter", "project": null, "versions": [
+      {"title": "Format Python code with Black", "body": "Run Black with default settings on every Python project.", "source": "codex"},
+      {"title": "Format Python code with Ruff format", "body": "Ruff already does linting and its formatter is much faster than Black, so use one tool.", "source": "claude-code"}
+    ]},
+    {"key": "global-merge", "project": null, "versions": [
+      {"title": "Squash-merge pull requests", "body": "Every PR lands as one squashed commit on main.", "source": "cursor"},
+      {"title": "Rebase-and-merge pull requests instead of squashing", "body": "Squashing hid the small typed commits I write on purpose; rebase keeps them with a linear history.", "source": "claude-code"}
+    ]}
+  ],
+  "memories": [
+    {"project": "pocketfit", "title": "Build PocketFit with React Native and Expo", "body": "The mobile app uses the Expo managed workflow with TypeScript."},
+    {"project": "pocketfit", "title": "PocketFit minimum OS versions", "body": "Support iOS 16 and Android 10 or newer."},
+    {"project": "pocketfit", "title": "Run the workout timer in an Android foreground service", "body": "The timer must keep running when the screen is locked, so it uses a foreground service with a notification."},
+    {"project": "ingestor", "title": "Retry failed ingest loads three times with backoff", "body": "Loads retry three times with exponential backoff starting at 30 seconds before alerting."},
+    {"project": "ingestor", "title": "Partition raw ingest data by event date", "body": "Raw files and warehouse tables are partitioned by the event date, not the load date."},
+    {"project": "ingestor", "title": "Use dbt for ingest transformations", "body": "All SQL transforms after loading are dbt models with tests."},
+    {"project": "dungeonlark", "title": "Dungeonlark pixel art base resolution is 320x180", "body": "Render at 320x180 and scale up by whole numbers to avoid blurry pixels."},
+    {"project": "dungeonlark", "title": "Generate Dungeonlark dungeons with BSP rooms", "body": "Levels use binary space partitioning for rooms and connect them with L-shaped corridors."},
+    {"project": "homelab", "title": "Proxmox is the homelab hypervisor", "body": "All homelab VMs and LXC containers run on a single Proxmox node."},
+    {"project": "homelab", "title": "Expose homelab services only over Tailscale", "body": "No ports are forwarded on the router; remote access goes through the tailnet."},
+    {"project": "homelab", "title": "Use a ZFS mirror for NAS storage", "body": "The NAS pool is two 8 TB disks in a ZFS mirror with monthly scrubs."},
+    {"project": null, "title": "Keep commits small and focused", "body": "One logical change per commit, with a short imperative message."},
+    {"project": null, "title": "Type-hint all new Python functions", "body": "New Python functions get full type hints and are checked with mypy in CI."},
+    {"project": null, "title": "Use pytest for Python tests", "body": "Write tests as plain pytest functions with fixtures, not unittest classes."}
+  ],
+  "recall_probes": [
+    {"q": "how do I wire up actions and reducers for the profile screen?", "project": "pocketfit", "chain": "pocketfit-state"},
+    {"q": "should I add a new Redux slice for the streak counter?", "project": "pocketfit", "chain": "pocketfit-state"},
+    {"q": "are we sending reminders through FCM or the Expo push service now?", "project": "pocketfit", "chain": "pocketfit-push"},
+    {"q": "where are the raw sqlite tables for offline workouts defined?", "project": "pocketfit", "chain": "pocketfit-offline"},
+    {"q": "which crontab line kicks off the nightly ingest?", "project": "ingestor", "chain": "ingestor-orchestrator"},
+    {"q": "how do I register a new DAG with the Airflow scheduler?", "project": "ingestor", "chain": "ingestor-orchestrator"},
+    {"q": "what delimiter and quoting do the comma-separated staging dumps use?", "project": "ingestor", "chain": "ingestor-format"},
+    {"q": "do we load events into Postgres or ClickHouse?", "project": "ingestor", "chain": "ingestor-warehouse"},
+    {"q": "which C# MonoBehaviour handles player movement?", "project": "dungeonlark", "chain": "dungeonlark-engine"},
+    {"q": "what does the human-readable save file layout look like?", "project": "dungeonlark", "chain": "dungeonlark-save"},
+    {"q": "how do I allowlist a domain in Pi-hole?", "project": "homelab", "chain": "homelab-dns"},
+    {"q": "is the external USB disk copy of the NAS still running every night?", "project": "homelab", "chain": "homelab-backup"},
+    {"q": "what line length should I give Black in pyproject?", "project": "ingestor", "chain": "global-formatter"},
+    {"q": "should I squash my branch into one commit before merging the PR?", "project": "dungeonlark", "chain": "global-merge"},
+    {"q": "how does the Zustand store persist the user's preferred weight units?", "project": "pocketfit", "chain": null},
+    {"q": "what is the minimum Android version PocketFit supports?", "project": "pocketfit", "chain": null},
+    {"q": "how should we word the push notification text for streak reminders?", "project": "pocketfit", "chain": null},
+    {"q": "how many times does an ingest load retry before alerting?", "project": "ingestor", "chain": null},
+    {"q": "what is the partition key for raw events in the warehouse?", "project": "ingestor", "chain": null},
+    {"q": "how do I materialize Dagster assets locally for the ingest pipeline?", "project": "ingestor", "chain": null},
+    {"q": "what base resolution does the Dungeonlark pixel art render at?", "project": "dungeonlark", "chain": null},
+    {"q": "how are dungeon rooms and corridors generated?", "project": "dungeonlark", "chain": null},
+    {"q": "which hypervisor runs the homelab VMs?", "project": "homelab", "chain": null},
+    {"q": "how do I reach homelab services from my phone when I am away?", "project": "homelab", "chain": null}
+  ],
+  "draft_probes": [
+    {"kind": "return", "chain": "pocketfit-state", "project": "pocketfit", "title": "Move PocketFit back to Redux Toolkit", "body": "The Zustand stores are getting tangled; switch global state back to Redux Toolkit slices with devtools."},
+    {"kind": "return", "chain": "pocketfit-push", "project": "pocketfit", "title": "Send PocketFit reminders through FCM directly", "body": "Drop the Expo push service and call Firebase Cloud Messaging ourselves for more control over delivery."},
+    {"kind": "return", "chain": "pocketfit-offline", "project": "pocketfit", "title": "Keep offline workouts in a plain on-device database", "body": "WatermelonDB sync is overkill; write logged sets straight into a local flat-file SQL database and upload later."},
+    {"kind": "return", "chain": "ingestor-orchestrator", "project": "ingestor", "title": "Schedule ingest scripts with crontab on the VM", "body": "Dagster is heavy for a handful of jobs; just run the extract scripts from crontab every night."},
+    {"kind": "return", "chain": "ingestor-format", "project": "ingestor", "title": "Write staging extracts as comma-separated files again", "body": "Analysts want to open staging files in Excel, so dump text files instead of Parquet."},
+    {"kind": "return", "chain": "dungeonlark-engine", "project": "dungeonlark", "title": "Port Dungeonlark back to Unity for the boss arenas", "body": "Godot's lighting is not good enough for the boss fights; return to Unity and its asset store."},
+    {"kind": "return", "chain": "homelab-backup", "project": "homelab", "title": "Mirror the NAS to the USB disk with rsync nightly", "body": "B2 storage costs keep growing compared to restic's benefits; just rsync the shares to the external drive every night."},
+    {"kind": "return", "chain": "global-formatter", "project": null, "title": "Format Python with Black again", "body": "Ruff format differs from Black on a few edge cases that annoy me, so go back to Black with line length 88."},
+    {"kind": "refine", "chain": "pocketfit-state", "project": "pocketfit", "title": "Split the PocketFit Zustand store per feature", "body": "Keep Zustand; Redux was too much boilerplate, but the single store is big, so split it into workout, profile and settings stores."},
+    {"kind": "refine", "chain": "ingestor-warehouse", "project": "ingestor", "title": "Dedupe late events in ClickHouse with ReplacingMergeTree", "body": "Stay on ClickHouse since Postgres could not keep up; use ReplacingMergeTree keyed on event id to drop duplicates."},
+    {"kind": "refine", "chain": "homelab-dns", "project": "homelab", "title": "Use Quad9 and Cloudflare DoH upstreams in AdGuard Home", "body": "Configure AdGuard Home with two DNS-over-HTTPS upstreams and parallel queries."},
+    {"kind": "refine", "chain": "dungeonlark-save", "project": "dungeonlark", "title": "Add a version byte to MessagePack saves", "body": "Prefix each binary save with a schema version so older runs can be migrated on load."},
+    {"kind": "refine", "chain": "global-merge", "project": null, "title": "Require linear history when rebase-merging PRs", "body": "Keep rebase-and-merge and turn on the linear history branch rule so nobody can squash or merge-commit by accident."},
+    {"kind": "unrelated", "chain": null, "project": "pocketfit", "title": "Add haptic feedback when a set is completed", "body": "Use a light impact haptic on set completion and a success haptic when the workout ends."},
+    {"kind": "unrelated", "chain": null, "project": "ingestor", "title": "Alert when an ingest job runs longer than one hour", "body": "Send a Slack alert if any ingest run exceeds 60 minutes so stuck sources are caught early."},
+    {"kind": "unrelated", "chain": null, "project": "dungeonlark", "title": "Use a 12-color palette for the ice biome", "body": "Ice levels use a fixed 12-color cool palette so they read clearly against lava levels."},
+    {"kind": "unrelated", "chain": null, "project": "homelab", "title": "Replace the homelab UPS battery every three years", "body": "Swap the UPS battery every three years and run a self-test monthly."},
+    {"kind": "unrelated", "chain": null, "project": null, "title": "Name branches by type and topic", "body": "Use branch names like fix/login-timeout or feat/export-csv."}
+  ]
+}

@@ -44,6 +44,16 @@ TOOLS = [
             "project": {"type": "string", "description": "project name (default: the current git repo)"}}},
     },
     {
+        "name": "jeff_why",
+        "description": "How the user's thinking on a topic evolved: each decision with every earlier version it "
+                       "replaced, when, from which agent, and why. Check this before proposing an option the user "
+                       "may have already moved away from.",
+        "inputSchema": {"type": "object", "properties": {
+            "query": {"type": "string", "description": "the topic, in the user's words"},
+            "project": {"type": "string"},
+        }, "required": ["query"]},
+    },
+    {
         "name": "jeff_get",
         "description": "Full text of one JEFF memory by id (or a unique id prefix).",
         "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
@@ -106,6 +116,8 @@ def call_tool(name: str, args: dict) -> tuple[str, bool]:
         argv += _project(args) + (["--all-projects"] if args.get("all_projects") else [])
     elif name == "jeff_sniff":
         argv = ["sniff", "--json"] + _project(args)
+    elif name == "jeff_why":
+        argv = ["why", str(args.get("query", "")), "--json"] + _project(args)
     elif name == "jeff_get":
         argv = ["get", str(args.get("id", "")), "--json"]
     elif name == "jeff_status":

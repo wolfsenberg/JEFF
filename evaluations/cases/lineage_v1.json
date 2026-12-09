@@ -1,0 +1,114 @@
+{
+  "name": "lineage_v1",
+  "about": "Synthetic, hand-written decision histories. Measures whether JEFF surfaces the current decision when a question or a new memory revisits an option the owner already replaced, and how often it raises a false alarm. Written before the first run and not tuned afterwards.",
+  "chains": [
+    {"key": "cache", "project": "atlas", "versions": [
+      {"title": "Use SQLite for the Atlas cache", "body": "One file, no server to run.", "source": "claude-code"},
+      {"title": "Use Postgres for the Atlas cache", "body": "We need row-level security for tenants now.", "source": "codex"}]},
+    {"key": "hosting", "project": "atlas", "versions": [
+      {"title": "Deploy Atlas on a single VPS", "body": "Cheapest option while traffic is small.", "source": "claude-code"},
+      {"title": "Deploy Atlas on Fly.io machines", "body": "Users are in three regions; latency from one box was too high.", "source": "codex"}]},
+    {"key": "frontend", "project": "atlas", "versions": [
+      {"title": "Write the Atlas frontend in Vue", "body": "Small learning curve for the first prototype.", "source": "codex"},
+      {"title": "Write the Atlas frontend in React", "body": "The team knows React and hiring is easier.", "source": "claude-code"}]},
+    {"key": "auth", "project": "atlas", "versions": [
+      {"title": "Authenticate Atlas users with session cookies", "body": "Simple and built into the framework.", "source": "claude-code"},
+      {"title": "Authenticate Atlas users with passkeys", "body": "Two phishing incidents last quarter.", "source": "claude-code"}]},
+    {"key": "jobs", "project": "atlas", "versions": [
+      {"title": "Run Atlas background jobs with cron", "body": "A few nightly scripts are enough.", "source": "claude-code"},
+      {"title": "Run Atlas background jobs with a Redis queue", "body": "We need retries and visibility into failed jobs.", "source": "codex"},
+      {"title": "Run Atlas background jobs from a Postgres-backed queue", "body": "Drop Redis to cut one piece of infrastructure.", "source": "cursor"}]},
+    {"key": "formatter", "project": "atlas", "versions": [
+      {"title": "Format Atlas code with Black", "body": "Standard Python formatter.", "source": "codex"},
+      {"title": "Format Atlas code with Ruff", "body": "Faster, and one tool for linting and formatting.", "source": "claude-code"}]},
+    {"key": "releases", "project": "atlas", "versions": [
+      {"title": "Release Atlas every Friday", "body": "A weekly rhythm for the team.", "source": "claude-code"},
+      {"title": "Release Atlas continuously from main", "body": "Friday releases broke two weekends in a row.", "source": "claude-code"}]},
+    {"key": "cameras", "project": "borealis", "versions": [
+      {"title": "Use a USB hub for the Borealis cameras", "body": "Fewer cables to the computer.", "source": "claude-code"},
+      {"title": "Give each Borealis camera its own powered port", "body": "The hub dropped frames under load.", "source": "codex"}]},
+    {"key": "ros", "project": "borealis", "versions": [
+      {"title": "Run Borealis navigation on ROS 1 Noetic", "body": "Existing packages work out of the box.", "source": "claude-code"},
+      {"title": "Migrate Borealis navigation to ROS 2 Jazzy", "body": "Noetic reached end of life.", "source": "codex"}]},
+    {"key": "localization", "project": "borealis", "versions": [
+      {"title": "Localize Borealis with wheel odometry only", "body": "Good enough on the lab floor.", "source": "codex"},
+      {"title": "Fuse lidar and wheel odometry for Borealis localization", "body": "Odometry drifted badly on carpet.", "source": "claude-code"}]},
+    {"key": "battery", "project": "borealis", "versions": [
+      {"title": "Power Borealis from a 12V lead-acid battery", "body": "Cheap and easy to charge.", "source": "claude-code"},
+      {"title": "Power Borealis from a 24V LiFePO4 pack", "body": "Lighter, and lasts many more charge cycles.", "source": "claude-code"}]},
+    {"key": "grasp", "project": "borealis", "versions": [
+      {"title": "Train the Borealis grasp model in simulation only", "body": "Real data is slow to collect.", "source": "codex"},
+      {"title": "Fine-tune the Borealis grasp model on real grasps", "body": "The sim-to-real gap was too large.", "source": "claude-code"}]},
+    {"key": "pytools", "project": null, "versions": [
+      {"title": "Install Python tools with pip", "body": "It is always there.", "source": "claude-code"},
+      {"title": "Install Python tools with uv", "body": "Much faster, with lockfiles.", "source": "codex"}]},
+    {"key": "commits", "project": null, "versions": [
+      {"title": "Write commit messages in free form", "body": "Whatever describes the change.", "source": "claude-code"},
+      {"title": "Write commit messages as type/short description", "body": "Easier to scan the history.", "source": "claude-code"}]}
+  ],
+  "memories": [
+    {"project": "atlas", "title": "Atlas API returns errors as problem JSON", "body": "RFC 7807 bodies for every 4xx and 5xx."},
+    {"project": "atlas", "title": "Atlas stores times in UTC", "body": "Convert only in the browser."},
+    {"project": "atlas", "title": "Atlas logs go to Loki", "body": "Query them from Grafana."},
+    {"project": "atlas", "title": "Atlas tests run in parallel", "body": "Use pytest -n auto."},
+    {"project": "atlas", "title": "Atlas rate limit is 100 requests per minute per user", "body": "Enforced at the proxy."},
+    {"project": "atlas", "title": "Atlas image uploads go to object storage", "body": "S3-compatible bucket, private by default."},
+    {"project": "atlas", "title": "Atlas emails are sent with Postmark", "body": "Templates live in the emails folder."},
+    {"project": "borealis", "title": "Borealis arm maximum payload is 2 kg", "body": "Above that the wrist motor overheats."},
+    {"project": "borealis", "title": "Borealis e-stop cuts the motor controller enable line", "body": "Test it before every run."},
+    {"project": "borealis", "title": "Borealis map files live in the maps folder", "body": "One YAML and one PGM per room."},
+    {"project": "borealis", "title": "Reach the Borealis robot over Tailscale", "body": "Its hostname is borealis-nuc."},
+    {"project": "borealis", "title": "Borealis lidar is a 2D RPLidar A2", "body": "Mounted 30 cm above the floor."},
+    {"project": "borealis", "title": "Borealis docks in the lab corner", "body": "The dock has an IR beacon."},
+    {"project": null, "title": "Prefer small pull requests", "body": "Under 400 lines when possible."},
+    {"project": null, "title": "Keep secrets in a password manager", "body": "Never commit .env files."},
+    {"project": null, "title": "Prefer explicit code over clever code", "body": "Readable beats short."}
+  ],
+  "recall_probes": [
+    {"q": "should we just use sqlite for the cache?", "project": "atlas", "chain": "cache"},
+    {"q": "can we host atlas on one cheap vps?", "project": "atlas", "chain": "hosting"},
+    {"q": "let's build the atlas frontend in vue", "project": "atlas", "chain": "frontend"},
+    {"q": "use session cookies for atlas login?", "project": "atlas", "chain": "auth"},
+    {"q": "schedule the atlas jobs with cron", "project": "atlas", "chain": "jobs"},
+    {"q": "should atlas jobs go through redis?", "project": "atlas", "chain": "jobs"},
+    {"q": "format the code with black", "project": "atlas", "chain": "formatter"},
+    {"q": "can we ship atlas on fridays?", "project": "atlas", "chain": "releases"},
+    {"q": "plug the borealis cameras into a usb hub", "project": "borealis", "chain": "cameras"},
+    {"q": "set up borealis on ros noetic", "project": "borealis", "chain": "ros"},
+    {"q": "is wheel odometry enough for borealis?", "project": "borealis", "chain": "localization"},
+    {"q": "use a 12v lead acid battery on borealis", "project": "borealis", "chain": "battery"},
+    {"q": "train the grasp model purely in simulation", "project": "borealis", "chain": "grasp"},
+    {"q": "install the cli with pip", "project": "atlas", "chain": "pytools"},
+    {"q": "are free form commit messages ok?", "project": "atlas", "chain": "commits"},
+    {"q": "how do atlas api errors look?", "project": "atlas", "chain": null},
+    {"q": "what is the borealis arm payload?", "project": "borealis", "chain": null},
+    {"q": "where do atlas logs go?", "project": "atlas", "chain": null},
+    {"q": "how do I reach the borealis robot remotely?", "project": "borealis", "chain": null},
+    {"q": "how are atlas emails sent?", "project": "atlas", "chain": null},
+    {"q": "what lidar does borealis use?", "project": "borealis", "chain": null},
+    {"q": "where are the borealis maps?", "project": "borealis", "chain": null},
+    {"q": "what is the atlas rate limit?", "project": "atlas", "chain": null},
+    {"q": "how big should pull requests be?", "project": "atlas", "chain": null},
+    {"q": "where are atlas images stored?", "project": "atlas", "chain": null}
+  ],
+  "draft_probes": [
+    {"kind": "return", "chain": "cache", "project": "atlas", "title": "Switch the Atlas cache back to SQLite", "body": "SQLite is simpler to run."},
+    {"kind": "return", "chain": "frontend", "project": "atlas", "title": "Rewrite the Atlas frontend in Vue", "body": "Vue feels lighter."},
+    {"kind": "return", "chain": "auth", "project": "atlas", "title": "Use session cookies for Atlas login", "body": "Passkeys confuse some users."},
+    {"kind": "return", "chain": "releases", "project": "atlas", "title": "Release Atlas on Fridays", "body": "Bundle the week's changes."},
+    {"kind": "return", "chain": "cameras", "project": "borealis", "title": "Put the Borealis cameras on a USB hub", "body": "Cleaner wiring."},
+    {"kind": "return", "chain": "battery", "project": "borealis", "title": "Use a 12V lead-acid battery for Borealis", "body": "Cheaper replacement."},
+    {"kind": "return", "chain": "pytools", "project": null, "title": "Install Python tools with pip again", "body": "Fewer things to install."},
+    {"kind": "return", "chain": "formatter", "project": "atlas", "title": "Format Atlas with Black", "body": "The formatter everyone knows."},
+    {"kind": "refine", "chain": "cache", "project": "atlas", "title": "Add a read replica to the Atlas Postgres cache", "body": "Read traffic tripled; tenants still need row-level security."},
+    {"kind": "refine", "chain": "hosting", "project": "atlas", "title": "Add a fourth Fly.io region for Atlas", "body": "New users in South America."},
+    {"kind": "refine", "chain": "ros", "project": "borealis", "title": "Use Nav2 on ROS 2 Jazzy for Borealis", "body": "Standard navigation stack for Jazzy."},
+    {"kind": "refine", "chain": "localization", "project": "borealis", "title": "Tune the lidar and odometry fusion for Borealis", "body": "Lower the odometry weight on carpet."},
+    {"kind": "refine", "chain": "commits", "project": null, "title": "Add a scope to type/short description commits", "body": "For example feat(api)/add rate limit."},
+    {"kind": "unrelated", "chain": null, "project": "atlas", "title": "Use Plausible for Atlas analytics", "body": "Privacy-friendly and cheap."},
+    {"kind": "unrelated", "chain": null, "project": "atlas", "title": "Atlas invoices are generated as PDF", "body": "One per month per tenant."},
+    {"kind": "unrelated", "chain": null, "project": "borealis", "title": "Borealis wheels are 150 mm", "body": "Polyurethane tread."},
+    {"kind": "unrelated", "chain": null, "project": "borealis", "title": "Calibrate the Borealis arm camera weekly", "body": "Grasps drift otherwise."},
+    {"kind": "unrelated", "chain": null, "project": null, "title": "Prefer dark mode in tools", "body": "Easier on the eyes at night."}
+  ]
+}

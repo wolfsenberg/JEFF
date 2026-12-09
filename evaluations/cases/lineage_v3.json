@@ -1,0 +1,118 @@
+{
+  "name": "lineage_v3",
+  "about": "Held-out cases written without access to JEFF's code or earlier cases.",
+  "chains": [
+    {"key": "tp-payments", "project": "tidepool", "versions": [
+      {"title": "Tidepool checkout uses PayPal Express as the only payment method", "body": "Customers pay through PayPal Express; we do not take cards directly to avoid PCI scope.", "source": "codex"},
+      {"title": "Tidepool checkout moves to Stripe Checkout hosted page", "body": "Switched from PayPal-only to Stripe Checkout because many shoppers abandoned at the PayPal login; Stripe's hosted page keeps us out of PCI scope too.", "source": "claude-code"}
+    ]},
+    {"key": "tp-search", "project": "tidepool", "versions": [
+      {"title": "Tidepool product search runs on Algolia", "body": "Product catalog is pushed to an Algolia index on every save for instant search.", "source": "cursor"},
+      {"title": "Tidepool product search uses Postgres full-text search", "body": "Dropped Algolia because the bill grew with the catalog; a tsvector column on products is good enough.", "source": "codex"},
+      {"title": "Tidepool product search moves to self-hosted Meilisearch", "body": "Postgres full-text could not handle typos or facets well, so search now runs on a self-hosted Meilisearch instance synced from Postgres.", "source": "claude-code"}
+    ]},
+    {"key": "tp-shipping", "project": "tidepool", "versions": [
+      {"title": "Tidepool charges flat-rate shipping of 5.99 on every order", "body": "One flat fee keeps checkout simple.", "source": "codex"},
+      {"title": "Tidepool shipping is free over 50, flat 5.99 below", "body": "Flat fee on everything hurt average order value, so orders of 50 or more now ship free.", "source": "codex"}
+    ]},
+    {"key": "quill-config", "project": "quill", "versions": [
+      {"title": "Quill reads settings from ~/.quillrc.yaml", "body": "A single YAML dotfile in the home directory holds user settings.", "source": "cursor"},
+      {"title": "Quill config moves to TOML at ~/.config/quill/config.toml", "body": "Moved off the YAML dotfile to follow XDG paths and to use tomllib from the standard library instead of a YAML dependency.", "source": "claude-code"}
+    ]},
+    {"key": "quill-cli-framework", "project": "quill", "versions": [
+      {"title": "Quill parses commands with stdlib argparse", "body": "Subcommands are argparse subparsers so quill has no CLI dependency.", "source": "codex"},
+      {"title": "Quill switches its CLI to click", "body": "The argparse subparser tree got hard to maintain; click groups and decorators are clearer.", "source": "codex"},
+      {"title": "Quill rebuilds its CLI on typer", "body": "Moved from click to typer so options come from type hints and help text stays in sync with signatures.", "source": "claude-code"}
+    ]},
+    {"key": "quill-dist", "project": "quill", "versions": [
+      {"title": "Quill is distributed only as a PyPI package", "body": "Users install quill with pip install quill-cli.", "source": "cursor"},
+      {"title": "Quill ships single-file binaries via PyInstaller and a Homebrew tap", "body": "Non-Python users struggled with pip and virtualenvs, so releases now build standalone binaries and publish a Homebrew formula.", "source": "codex"}
+    ]},
+    {"key": "orchard-tracking", "project": "orchard", "versions": [
+      {"title": "Orchard logs experiments to TensorBoard", "body": "Each run writes event files under runs/ and we compare them in TensorBoard.", "source": "codex"},
+      {"title": "Orchard experiment tracking moves to a self-hosted MLflow server", "body": "TensorBoard made it hard to compare hyperparameters across many runs; MLflow keeps params, metrics and artifacts together.", "source": "claude-code"}
+    ]},
+    {"key": "orchard-precision", "project": "orchard", "versions": [
+      {"title": "Orchard trains in fp16 mixed precision with dynamic loss scaling", "body": "Use torch autocast with float16 and a GradScaler to fit larger batches.", "source": "cursor"},
+      {"title": "Orchard trains in bf16 mixed precision", "body": "fp16 runs kept hitting overflow and NaN losses; on the A100 cluster bf16 is stable and needs no loss scaling.", "source": "claude-code"}
+    ]},
+    {"key": "lantern-generator", "project": "lantern", "versions": [
+      {"title": "Lantern docs are built with Sphinx", "body": "Pages are reStructuredText with autodoc for the API reference.", "source": "codex"},
+      {"title": "Lantern docs move to MkDocs Material", "body": "Contributors found reStructuredText and Sphinx config painful; MkDocs Material uses plain Markdown and looks better out of the box.", "source": "cursor"}
+    ]},
+    {"key": "lantern-hosting", "project": "lantern", "versions": [
+      {"title": "Lantern is hosted on GitHub Pages", "body": "CI pushes the built site to the gh-pages branch.", "source": "codex"},
+      {"title": "Lantern hosting moves to Netlify", "body": "Moved off GitHub Pages because we wanted deploy previews for every pull request.", "source": "claude-code"}
+    ]},
+    {"key": "global-formatter", "project": null, "versions": [
+      {"title": "Format Python code with black", "body": "Run black with default settings on all Python projects.", "source": "cursor"},
+      {"title": "Format Python code with ruff format instead of black", "body": "ruff format is much faster and replaces black plus isort with one tool already used for linting.", "source": "claude-code"}
+    ]},
+    {"key": "global-license", "project": null, "versions": [
+      {"title": "License new open source projects under MIT", "body": "MIT is short and permissive.", "source": "codex"},
+      {"title": "License new open source projects under Apache-2.0", "body": "Switched from MIT to Apache-2.0 for its explicit patent grant.", "source": "codex"}
+    ]}
+  ],
+  "memories": [
+    {"project": "tidepool", "title": "Tidepool product images are served from Cloudinary", "body": "Upload originals once and request resized variants by URL parameters."},
+    {"project": "tidepool", "title": "Tidepool order confirmation emails go through Postmark", "body": "Transactional templates live in Postmark, not in the app."},
+    {"project": "tidepool", "title": "Tidepool inventory syncs nightly from the warehouse CSV", "body": "A cron job at 2am imports stock levels from the warehouse SFTP drop."},
+    {"project": "quill", "title": "Quill follows semantic versioning with a CHANGELOG", "body": "Every user-visible change gets a CHANGELOG entry under Unreleased."},
+    {"project": "quill", "title": "Quill exits with code 2 on usage errors", "body": "Bad flags or missing arguments exit 2; runtime failures exit 1."},
+    {"project": "quill", "title": "Quill respects NO_COLOR", "body": "Colored output is disabled when NO_COLOR is set or stdout is not a terminal."},
+    {"project": "orchard", "title": "Orchard training data lives in the orchard-data S3 bucket", "body": "Datasets are versioned by prefix, for example v3/train and v3/val."},
+    {"project": "orchard", "title": "Orchard fixes random seeds to 1337", "body": "Python, numpy and torch seeds are all set to 1337 for reproducible runs."},
+    {"project": "orchard", "title": "Orchard uses a cosine learning rate schedule with warmup", "body": "Linear warmup for 2 percent of steps, then cosine decay to zero."},
+    {"project": "orchard", "title": "Orchard saves checkpoints every 1000 steps", "body": "Keep the last three checkpoints plus the best one by validation loss."},
+    {"project": "lantern", "title": "Lantern pages use admonitions for warnings and tips", "body": "Use note, tip and warning blocks instead of bold text."},
+    {"project": "lantern", "title": "Lantern link checker runs weekly in CI", "body": "A scheduled job checks external links every Monday and opens an issue on failures."},
+    {"project": "lantern", "title": "Lantern prose is linted with Vale", "body": "Vale runs with the house style rules on every pull request."},
+    {"project": null, "title": "Prefer small pull requests under 400 lines", "body": "Split larger changes into stacked PRs so reviews stay quick."}
+  ],
+  "recall_probes": [
+    {"q": "how do I set up the PayPal Express button on tidepool checkout?", "project": "tidepool", "chain": "tp-payments"},
+    {"q": "should I add a tsvector column to products so search can use to_tsquery?", "project": "tidepool", "chain": "tp-search"},
+    {"q": "postgres full-text vs meilisearch for tidepool search, which one did we land on?", "project": "tidepool", "chain": "tp-search"},
+    {"q": "what are the Algolia index settings for tidepool products?", "project": "tidepool", "chain": "tp-search"},
+    {"q": "what's the flat fee we charge for shipping on every order?", "project": "tidepool", "chain": "tp-shipping"},
+    {"q": "where does quill read its yaml dotfile from?", "project": "quill", "chain": "quill-config"},
+    {"q": "how are quill subcommands registered as argparse subparsers?", "project": "quill", "chain": "quill-cli-framework"},
+    {"q": "which click decorators does quill use for its global options?", "project": "quill", "chain": "quill-cli-framework"},
+    {"q": "is pip install from PyPI the only way to get quill?", "project": "quill", "chain": "quill-dist"},
+    {"q": "how do I open the tensorboard event files for the last orchard run?", "project": "orchard", "chain": "orchard-tracking"},
+    {"q": "do we still need a GradScaler for loss scaling in orchard training?", "project": "orchard", "chain": "orchard-precision"},
+    {"q": "where is conf.py for the lantern docs build and how do I add autodoc?", "project": "lantern", "chain": "lantern-generator"},
+    {"q": "how does CI push lantern to the gh-pages branch?", "project": "lantern", "chain": "lantern-hosting"},
+    {"q": "should I run black on quill before committing?", "project": "quill", "chain": "global-formatter"},
+    {"q": "how do we issue refunds for tidepool orders in Stripe?", "project": "tidepool", "chain": null},
+    {"q": "what ranking boosts did we give bestsellers in tidepool search?", "project": "tidepool", "chain": null},
+    {"q": "which service sends tidepool order confirmation emails?", "project": "tidepool", "chain": null},
+    {"q": "what exit code does quill return when arguments are wrong?", "project": "quill", "chain": null},
+    {"q": "where do quill CHANGELOG entries go before a release?", "project": "quill", "chain": null},
+    {"q": "what learning rate schedule does orchard use?", "project": "orchard", "chain": null},
+    {"q": "how often does orchard save checkpoints during training?", "project": "orchard", "chain": null},
+    {"q": "which MLflow experiment should orchard sweeps log to?", "project": "orchard", "chain": null},
+    {"q": "how does the lantern link checker run in CI?", "project": "lantern", "chain": null},
+    {"q": "how big should my pull requests be for lantern?", "project": "lantern", "chain": null}
+  ],
+  "draft_probes": [
+    {"kind": "return", "chain": "tp-payments", "project": "tidepool", "title": "Drop Stripe and make PayPal Express the only tidepool payment option", "body": "Stripe fees and dispute handling cost more than expected, so go back to PayPal Express only."},
+    {"kind": "return", "chain": "tp-search", "project": "tidepool", "title": "Move tidepool product search back to Algolia", "body": "Running Meilisearch ourselves is too much ops work; a hosted Algolia index would be simpler."},
+    {"kind": "return", "chain": "tp-search", "project": "tidepool", "title": "Query tidepool products with to_tsquery on a tsvector column", "body": "Skip the separate search server and index product names inside the main database."},
+    {"kind": "return", "chain": "quill-config", "project": "quill", "title": "Keep quill settings in a YAML file in the home directory", "body": "Users find YAML easier to hand-edit, so read settings from ~/.quillrc.yaml."},
+    {"kind": "return", "chain": "quill-cli-framework", "project": "quill", "title": "Rebuild quill's CLI on stdlib argparse to cut dependencies", "body": "typer pulls in click and rich; plain argparse subparsers would keep quill dependency-free."},
+    {"kind": "return", "chain": "orchard-precision", "project": "orchard", "title": "Train orchard in float16 with a GradScaler on the V100 nodes", "body": "bf16 is not supported on the older V100 cards, so use half precision with dynamic loss scaling."},
+    {"kind": "return", "chain": "lantern-hosting", "project": "lantern", "title": "Publish lantern with the repo's built-in GitHub Pages hosting", "body": "Netlify build minutes are limited; push the built site to gh-pages instead."},
+    {"kind": "return", "chain": "global-formatter", "project": null, "title": "Use black as the Python formatter", "body": "black's output is the most familiar to contributors, so run black on every project."},
+    {"kind": "refine", "chain": "tp-shipping", "project": "tidepool", "title": "Free shipping threshold of 50 applies after discount codes", "body": "The cart total used for the free-shipping check is the amount after coupons are applied."},
+    {"kind": "refine", "chain": "quill-dist", "project": "quill", "title": "Sign quill binaries and add arm64 builds to the Homebrew tap", "body": "Unlike the old PyPI-only releases, binaries now need codesigning on macOS and an Apple Silicon build."},
+    {"kind": "refine", "chain": "orchard-tracking", "project": "orchard", "title": "Tag orchard MLflow runs with git commit and dataset version", "body": "Every MLflow run logs the commit hash and the S3 dataset prefix as tags; no more digging through TensorBoard folders."},
+    {"kind": "refine", "chain": "lantern-generator", "project": "lantern", "title": "Enable MkDocs Material search and versioned docs with mike", "body": "Turn on the built-in search plugin and publish one version per release; we do not need Sphinx-style autodoc for this."},
+    {"kind": "refine", "chain": "global-license", "project": null, "title": "Add a NOTICE file to new Apache-2.0 repositories", "body": "Every new Apache-2.0 project gets a NOTICE file with the copyright line."},
+    {"kind": "unrelated", "chain": null, "project": "tidepool", "title": "Send tidepool abandoned cart emails after 24 hours", "body": "Use a Postmark template and include the cart items with a link back to checkout."},
+    {"kind": "unrelated", "chain": null, "project": "quill", "title": "Quill prints progress bars to stderr only", "body": "Keep stdout clean so quill output can be piped to other tools."},
+    {"kind": "unrelated", "chain": null, "project": "orchard", "title": "Clip gradients at norm 1.0 in orchard training", "body": "Gradient clipping stops occasional loss spikes in the first few thousand steps."},
+    {"kind": "unrelated", "chain": null, "project": "lantern", "title": "Lantern headings use sentence case", "body": "Capitalize only the first word and proper nouns in page and section titles."},
+    {"kind": "unrelated", "chain": null, "project": null, "title": "Name branches type/short-topic", "body": "Branch names mirror commit types, for example fix/login-timeout."}
+  ]
+}

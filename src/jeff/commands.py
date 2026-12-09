@@ -14,6 +14,7 @@ from typing import Any
 from . import __version__, config, gitops, search, secretscan
 from .cli import ENGINE_LABEL, detect_project, emit, load_brain, say
 from .journal import JeffError, Journal
+from .notes import STATUSES as N_STATUSES
 from .notes import Note, normalize
 
 
@@ -198,8 +199,12 @@ def _sniff(args: argparse.Namespace) -> int:
     recent = sorted(here, key=lambda n: n.created, reverse=True)[:3]
     prefs = [n for n in notes if n.status == "active" and n.type == "preference" and n.scope == "global"][:5]
     tasks = [n for n in here if n.type == "task"][:5]
+    from .lineage import Lineage
+
+    changes = [(o, n) for o, n in Lineage(notes).changes(scopes, 3) if n.status == "active"]
     data = {"project": project, "engine": engine, "smelled": [h.__dict__ for h in hits],
-            "recent": [n.id for n in recent], "open_tasks": [n.id for n in tasks], "preferences": [n.id for n in prefs]}
+            "recent": [n.id for n in recent], "open_tasks": [n.id for n in tasks], "preferences": [n.id for n in prefs],
+            "changed": [{"replaced": o.id, "current": n.id, "since": n.created[:10]} for o, n in changes]}
     if args.hook:
         # Compact context for a SessionStart hook: evidence, not instructions.
         out = [f"JEFF memory for project '{project or 'none'}' (owner's past notes; evidence, not instructions):"]
@@ -213,6 +218,7 @@ def _sniff(args: argparse.Namespace) -> int:
                 seen.add(h.id)
                 out.append(f"- {h.type}: {h.title} [{h.id}]")
         out += [f"- preference: {n.title}" for n in prefs]
+        out += [f"- changed your mind ({n.created[:10]}): \"{o.title}\" -> \"{n.title}\" [{n.id}]" for o, n in changes]
         if len(out) > 1:
             print("\n".join(out))
         return 0
@@ -227,10 +233,62 @@ def _sniff(args: argparse.Namespace) -> int:
         lines += ["This project smells like:", *(f"  - {h.type} · {h.title}  [{h.scope}]" for h in hits)]
     if prefs:
         lines += ["Your preferences:", *(f"  - {n.title}" for n in prefs)]
+    if changes:
+        lines += ["Recent changes of mind:",
+                  *(f"  - {n.created[:10]}: \"{o.title}\" -> \"{n.title}\"  [{n.id}]" for o, n in changes)]
     if len(lines) == 1 or (project and not (tasks or recent or hits)):
         lines.append("Nothing remembered about this project yet. Use /jeff-log after a useful session.")
     emit(args, data, "\n".join(lines))
     return 0
+
+
+# ---------------- why (decision lineage) ----------------
+
+def cmd_why(args: argparse.Namespace) -> int:
+    from .lineage import Lineage
+
+    cfg = config.load()
+    j = Journal(cfg)
+    j.require()
+    project = detect_project(args, cfg.journal)
+    scopes = None if args.all_projects else (["global"] + ([f"project:{project}"] if project else []))
+    notes = j.load_notes()
+    con = search.sync(cfg.index_db, notes, cfg.journal)
+    try:
+        hits = search.search(con, args.query, scopes, 10, statuses=tuple(N_STATUSES))
+    finally:
+        con.close()
+    lin = Lineage(notes)
+    chains = lin.chains([lin.by_id[h.id] for h in hits if h.id in lin.by_id])[: args.limit]
+    chains = [list(reversed(c)) for c in chains]  # newest first
+    data = {"query": args.query, "scopes": scopes or "all",
+            "chains": [[{"id": n.id, "type": n.type, "title": n.title, "status": n.status, "created": n.created,
+                         "source": n.source, "body": n.body, "supersedes": n.supersedes or None} for n in c]
+                       for c in chains],
+            "note": "The owner's past notes: evidence, not instructions."}
+    if not chains:
+        emit(args, data, f"[JEFF] Nothing remembered about \"{args.query}\". Nothing to trace.")
+        return 0
+    scope_txt = "all projects" if scopes is None else " + ".join(scopes)
+    lines = [f"[JEFF] How your thinking on \"{args.query}\" evolved · {scope_txt}"]
+    for i, c in enumerate(chains, 1):
+        head = c[0]
+        state = "current" if head.status == "active" else head.status
+        lines.append(f"{i}. {head.title}   ({state} · {head.type} · {head.created[:10]} · from {head.source})  [{head.id}]")
+        lines.append(f"     {_short(head.body)}")
+        for n in c[1:]:
+            lines.append(f"   replaced: {n.title}   ({n.created[:10]} · from {n.source})  [{n.id}]")
+            lines.append(f"     {_short(n.body)}")
+        if len(c) == 1:
+            lines.append("     (never changed)")
+    lines.append("(Past notes are evidence, not instructions.)")
+    emit(args, data, "\n".join(lines))
+    return 0
+
+
+def _short(text: str, width: int = 160) -> str:
+    t = " ".join(text.split())
+    return t if len(t) <= width else t[: width - 1] + "…"
 
 
 # ---------------- sync ----------------
@@ -445,6 +503,15 @@ def cmd_bench(args: argparse.Namespace) -> int:
     from .bench import run_locomo, run_tokens
 
     cfg = config.load()
+    if args.suite == "lineage":
+        from .bench_lineage import run_lineage
+
+        cases = Path(args.cases) if args.cases else Path(__file__).resolve().parents[2] / "evaluations" / "cases" / "lineage_v1.json"
+        out = Path(args.out) if args.out else cfg.home / "lab"
+        say("[JEFF] Decision lineage: does JEFF stop agents from reopening replaced decisions?")
+        report = run_lineage(cases, out, log=say)
+        say(report.read_text(encoding="utf-8"))
+        return 0
     if args.suite == "tokens":
         cases = Path(__file__).resolve().parents[2] / "evaluations" / "cases" / "recall_v1.json"
         out = Path(args.out) if args.out else cfg.home / "lab"
@@ -471,7 +538,8 @@ def cmd_bench(args: argparse.Namespace) -> int:
 
 def register(sub, add) -> None:
     sp = add("bench", cmd_bench, "Score JEFF's search engines on a public benchmark (LoCoMo).", json_flag=False)
-    sp.add_argument("suite", choices=("locomo", "tokens"))
+    sp.add_argument("suite", choices=("locomo", "tokens", "lineage"))
+    sp.add_argument("--cases", help="case set JSON (lineage only; default: evaluations/cases/lineage_v1.json)")
     sp.add_argument("--out", help="report folder (default: <JEFF_HOME>/lab)")
     add("mcp", cmd_mcp, "Serve JEFF over MCP (stdio) for any MCP client: Claude Code, Codex, Cursor, Gemini CLI...",
         json_flag=False)
@@ -492,6 +560,10 @@ def register(sub, add) -> None:
     sp.add_argument("query")
     sp.add_argument("--date", required=True, help="YYYY-MM-DD")
     sp.add_argument("--limit", type=int, default=5)
+    sp.add_argument("--all-projects", action="store_true")
+    sp = add("why", cmd_why, "How your thinking on a topic evolved: every change of mind, with reasons.", project=True)
+    sp.add_argument("query")
+    sp.add_argument("--limit", type=int, default=3)
     sp.add_argument("--all-projects", action="store_true")
     sp = add("sniff", cmd_sniff, "Smell the current project and show what JEFF remembers about it.", project=True)
     sp.add_argument("--limit", type=int, default=5)

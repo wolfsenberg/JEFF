@@ -26,6 +26,7 @@ class Note:
     status: str = "active"
     hash: str = ""
     path: Path | None = None
+    supersedes: str = ""  # id of the memory this one replaced (decision lineage)
 
 
 class NoteParseError(ValueError):
@@ -69,6 +70,7 @@ def render(note: Note) -> str:
         f"created: {note.created}",
         f"status: {note.status}",
         f"hash: {note.hash}",
+        *([f"supersedes: {note.supersedes}"] if note.supersedes else []),
         "---",
         "",
         f"# {note.title}",
@@ -113,4 +115,5 @@ def parse(text: str, path: Path | None = None) -> Note:
         status=meta.get("status", "active"),
         hash=meta.get("hash") or content_hash(title, body),
         path=path,
+        supersedes=meta.get("supersedes", ""),
     )
