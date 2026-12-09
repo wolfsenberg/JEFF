@@ -8,6 +8,7 @@ allowed-tools: Bash(jeff *)
 # /jeff-rate: teach the fly
 
 Arguments: $ARGUMENTS (a memory id or a description of it, then good, bad or wrong, optionally a reason)
+(If the line above shows a literal `$ARGUMENTS` placeholder or is empty, use the user's message that invoked this skill.)
 
 1. If the user gave a description instead of an id, find it with `jeff recall "<keywords>"` and confirm which memory they mean.
 2. Run `jeff rate <id> <good|bad|wrong> [--reason "<short reason>"]`.

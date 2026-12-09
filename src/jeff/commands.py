@@ -374,9 +374,11 @@ def _is_jeff(h: Any) -> bool:
 
 
 def cmd_install_hook(args: argparse.Namespace) -> int:
-    """Add (or with --remove, take out) a Claude Code SessionStart hook running `jeff sniff --hook`.
-    Preview by default; --apply writes the settings file after backing it up."""
-    path = Path(args.settings) if args.settings else Path.home() / ".claude" / "settings.json"
+    """Add (or with --remove, take out) a SessionStart hook running `jeff sniff --hook`, for Claude Code
+    (~/.claude/settings.json) or Codex (~/.codex/hooks.json, same layout). Preview by default; --apply writes
+    the file after backing it up."""
+    default = Path.home() / ".codex" / "hooks.json" if args.codex else Path.home() / ".claude" / "settings.json"
+    path = Path(args.settings) if args.settings else default
     settings: dict = {}
     if path.exists():
         raw = path.read_text(encoding="utf-8-sig")
@@ -433,11 +435,21 @@ def cmd_install_hook(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_mcp(args: argparse.Namespace) -> int:
+    from .mcp import serve
+
+    return serve()
+
+
 def register(sub, add) -> None:
-    sp = add("install-hook", cmd_install_hook, "Start every Claude Code session with what JEFF remembers.", json_flag=False)
+    add("mcp", cmd_mcp, "Serve JEFF over MCP (stdio) for any MCP client: Claude Code, Codex, Cursor, Gemini CLI...",
+        json_flag=False)
+    sp = add("install-hook", cmd_install_hook, "Start every Claude Code (or Codex) session with what JEFF remembers.",
+             json_flag=False)
+    sp.add_argument("--codex", action="store_true", help="install into Codex (~/.codex/hooks.json) instead of Claude Code")
     sp.add_argument("--apply", action="store_true", help="write the settings file (default: preview)")
     sp.add_argument("--remove", action="store_true", help="take the hook out again")
-    sp.add_argument("--settings", help="settings file (default: ~/.claude/settings.json)")
+    sp.add_argument("--settings", help="settings file (default: ~/.claude/settings.json, or ~/.codex/hooks.json with --codex)")
     sp = add("rate", cmd_rate, "Rate a memory (good/bad/wrong); the fly learns from it.")
     sp.add_argument("id")
     sp.add_argument("action", choices=("good", "bad", "wrong"))

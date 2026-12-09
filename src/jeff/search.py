@@ -49,8 +49,16 @@ def _signature(notes: list[Note]) -> str:
 
 
 def sync(db_path: Path, notes: list[Note], journal_root: Path) -> sqlite3.Connection:
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(db_path)
+    """Open (and refresh) the disposable index. If the cache cannot be written (a sandboxed agent, a read-only
+    home), the index is built in memory instead: slower, but the same answers in every agent."""
+    try:
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        return _sync(sqlite3.connect(db_path), notes, journal_root)
+    except (OSError, sqlite3.Error):
+        return _sync(sqlite3.connect(":memory:"), notes, journal_root)
+
+
+def _sync(con: sqlite3.Connection, notes: list[Note], journal_root: Path) -> sqlite3.Connection:
     con.executescript(SCHEMA)
     sig = _signature(notes)
     row = con.execute("SELECT value FROM meta WHERE key='signature'").fetchone()
@@ -119,9 +127,15 @@ def note_fingerprints(con: sqlite3.Connection, circuit, params, notes: list[Note
 def _note_fingerprints(con: sqlite3.Connection, circuit, params, notes: list[Note], tag: str) -> dict[str, frozenset[int]]:
     from .brain import mushroom as mb
 
-    con.executescript(FLY_SCHEMA)
-    cached = {row[0]: (row[1], row[2]) for row in
-              con.execute("SELECT id, hash, fp FROM fly_fp WHERE circuit=?", (tag,))}
+    try:
+        con.executescript(FLY_SCHEMA)
+    except sqlite3.Error:
+        pass
+    try:
+        cached = {row[0]: (row[1], row[2]) for row in
+                  con.execute("SELECT id, hash, fp FROM fly_fp WHERE circuit=?", (tag,))}
+    except sqlite3.Error:
+        cached = {}
     fps: dict[str, frozenset[int]] = {}
     fresh: list[tuple[str, str, str, bytes]] = []
     for n in notes:
@@ -134,8 +148,11 @@ def _note_fingerprints(con: sqlite3.Connection, circuit, params, notes: list[Not
             fps[n.id] = circuit.fingerprint(f"{n.body} {' '.join(n.tags)}", params, title=n.title)
             fresh.append((n.id, tag, n.hash, mb.pack(fps[n.id])))
     if fresh:
-        with con:
-            con.executemany("INSERT OR REPLACE INTO fly_fp(id,circuit,hash,fp) VALUES (?,?,?,?)", fresh)
+        try:
+            with con:
+                con.executemany("INSERT OR REPLACE INTO fly_fp(id,circuit,hash,fp) VALUES (?,?,?,?)", fresh)
+        except sqlite3.Error:
+            pass  # cache only; the fingerprints are already computed
     return fps
 
 

@@ -7,6 +7,7 @@ allowed-tools: Bash(jeff *)
 # /jeff-rewind
 
 Request: $ARGUMENTS (a topic and a date)
+(If the line above shows a literal `$ARGUMENTS` placeholder or is empty, use the user's message that invoked this skill.)
 
 1. Turn the date into YYYY-MM-DD (ask if it is unclear).
 2. From the current directory run `jeff rewind "<short keyword query>" --date YYYY-MM-DD`.

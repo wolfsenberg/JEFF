@@ -310,7 +310,12 @@ class Journal:
         }
         if added or plan.duplicates:
             events[key] = {"payload_hash": payload_hash, "receipt": receipt}
-            self._save_events(events)
+            try:
+                self._save_events(events)
+            except OSError:
+                # The journal commit already happened; only the retry receipt is lost. A retry is still caught
+                # by the exact-duplicate check, so nothing is saved twice.
+                receipt["warnings"].append(f"could not write the retry receipt to {self.cfg.events_file}")
         return receipt
 
     # ---------- owner-directed changes ----------

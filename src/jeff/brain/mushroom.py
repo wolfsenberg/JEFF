@@ -124,7 +124,10 @@ class Circuit:
                     counts[k] = counts.get(k, 0) + 1
             result = (counts, n)
             if f:
-                f.write_text(json.dumps({"n": n, "counts": counts}), encoding="utf-8")
+                try:
+                    f.write_text(json.dumps({"n": n, "counts": counts}), encoding="utf-8")
+                except OSError:
+                    pass  # cache only
         self._background[key] = result
         return result
 

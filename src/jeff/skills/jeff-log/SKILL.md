@@ -8,6 +8,7 @@ allowed-tools: Bash(jeff *)
 # /jeff-log: save what matters to JEFF
 
 Optional focus from the user: $ARGUMENTS
+(If the line above shows a literal `$ARGUMENTS` placeholder or is empty, use the user's message that invoked this skill.)
 
 1. **Pick memories from the visible conversation only.** Keep:
    - `decision`: what was chosen and *why*

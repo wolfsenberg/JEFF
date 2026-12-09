@@ -8,6 +8,7 @@ allowed-tools: Bash(jeff *)
 # /jeff-forget
 
 Memory: $ARGUMENTS
+(If the line above shows a literal `$ARGUMENTS` placeholder or is empty, use the user's message that invoked this skill.)
 
 1. If no exact id was given, find it with `jeff recall "<keywords>"` and confirm which memory the user means.
 2. Run `jeff forget <id>` and show the preview, including that git history still contains it.
