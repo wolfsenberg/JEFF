@@ -189,6 +189,19 @@ def test_status_and_get(env, capsys):
     assert g["title"] == "Use SQLite for the Atlas demo"
 
 
+def test_env_journal_never_overwrites_saved_config(tmp_path, monkeypatch):
+    monkeypatch.setenv("JEFF_HOME", str(tmp_path / "h"))
+    monkeypatch.delenv("JEFF_JOURNAL", raising=False)
+    for k, v in {"GIT_AUTHOR_NAME": "T", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+                 "GIT_COMMITTER_NAME": "T", "GIT_COMMITTER_EMAIL": "t@example.invalid"}.items():
+        monkeypatch.setenv(k, v)
+    assert cli.main(["init", "--journal", str(tmp_path / "real")]) == 0
+    monkeypatch.setenv("JEFF_JOURNAL", str(tmp_path / "temporary"))
+    assert cli.main(["init"]) == 0
+    monkeypatch.delenv("JEFF_JOURNAL")
+    assert config.load().journal == (tmp_path / "real").resolve()
+
+
 def test_uninitialized_journal_errors(tmp_path, monkeypatch):
     monkeypatch.setenv("JEFF_HOME", str(tmp_path / "h"))
     monkeypatch.setenv("JEFF_JOURNAL", str(tmp_path / "none"))

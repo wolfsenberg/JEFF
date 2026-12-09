@@ -1,0 +1,371 @@
+"""Commands beyond capture and recall: rate, forget, rewind, sniff, sync, dream."""
+
+from __future__ import annotations
+
+import argparse
+import re
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from . import __version__, config, gitops, search, secretscan
+from .cli import ENGINE_LABEL, detect_project, emit, load_brain, say
+from .journal import JeffError, Journal
+from .notes import Note, normalize
+
+
+# ---------------- learning ----------------
+
+def learned_values(cfg: config.Config, con, notes: list[Note]) -> dict[str, float]:
+    """Learned value per memory, replayed from feedback.jsonl through the fly. Empty if nothing learned yet."""
+    from .brain import learning
+
+    events = learning.read_feedback(cfg.journal)
+    if not events:
+        return {}
+    circuit, params = load_brain(cfg)
+    if circuit is None:
+        return {}
+    fps = search.note_fingerprints(con, circuit, params, notes)
+    brain = learning.replay(circuit, fps, events)
+    return {i: brain.value(fp) for i, fp in fps.items()}
+
+
+def cmd_rate(args: argparse.Namespace) -> int:
+    from .brain import learning
+
+    cfg = config.load()
+    j = Journal(cfg)
+    j.require()
+    reason = learning.clean_reason(args.reason or "")
+    if reason and secretscan.scan(reason):
+        raise JeffError("INVALID_INPUT", "reason looks like it contains a secret; not saved")
+    note = j.get(args.id)
+    notes = j.load_notes()
+    circuit, params = load_brain(cfg)
+    before: dict[str, float] = {}
+    con = search.sync(cfg.index_db, notes, cfg.journal)
+    try:
+        if circuit is not None:
+            fps = search.note_fingerprints(con, circuit, params, notes)
+            brain = learning.replay(circuit, fps, learning.read_feedback(cfg.journal))
+            before = {i: brain.value(fp) for i, fp in fps.items()}
+            changed = brain.apply(fps[note.id], learning.REWARD[args.action])
+            after = {i: brain.value(fp) for i, fp in fps.items()}
+        event = {"at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+                 "id": note.id, "action": args.action, "rule": learning.RULE}
+        if reason:
+            event["reason"] = reason
+        path = learning.append_feedback(cfg.journal, event)
+        sha = gitops.commit_paths(cfg.journal, [path],
+                                  f"jeff(rate): {args.action} {note.id}\n\nRule: {learning.RULE}\nLogged-by: jeff {__version__}")
+        status_sha = None
+        if args.action == "wrong":
+            _, status_sha = j.set_status(note.id, "disputed", reason)
+    finally:
+        con.close()
+
+    data: dict[str, Any] = {"id": note.id, "action": args.action, "commit": sha, "status_commit": status_sha}
+    lines = [f"[JEFF] Noted: {args.action} · {note.title}", f"Feedback commit: {sha[:10] if sha else '-'}"]
+    if status_sha:
+        lines.append(f"Marked disputed (hidden from recall): commit {status_sha[:10]}")
+    if circuit is not None:
+        moved = sorted(((after[i] - before.get(i, 0.0), i) for i in after if i != note.id
+                        and abs(after[i] - before.get(i, 0.0)) > 0.005), reverse=args.action == "good")
+        titles = {n.id: n.title for n in notes}
+        data.update({"kcs_changed": changed, "value": round(after[note.id], 3),
+                     "similar_moved": [{"id": i, "delta": round(d, 3)} for d, i in moved[:5]]})
+        lines.append(f"Dopamine: {changed} Kenyon-cell output synapses {'strengthened' if args.action == 'good' else 'weakened'}"
+                     f" (real KC→MBON wiring, engineered rule {learning.RULE})")
+        lines.append(f"Learned value of this memory: {after[note.id]:+.3f}")
+        if moved:
+            lines.append("Memories that smell alike moved too:")
+            lines += [f"  {d:+.3f}  {titles[i]}" for d, i in moved[:5]]
+    else:
+        lines.append("Fly brain not built: feedback saved, learning applies once you run jeff brain build.")
+    emit(args, data, "\n".join(lines))
+    return 0
+
+
+# ---------------- forget ----------------
+
+def cmd_forget(args: argparse.Namespace) -> int:
+    cfg = config.load()
+    j = Journal(cfg)
+    p = j.forget_preview(args.id)
+    if not args.yes:
+        emit(args, {"mode": "preview", **p}, "\n".join(
+            [f"[JEFF] Forget preview (nothing deleted yet): {p['type']} · {p['title']}",
+             f"  {p['scope']} · {p['path']} · in {p['commits_touching']} commit(s)",
+             *(f"  - {e}" for e in p["effects"]),
+             f"Run again with --yes to forget it: jeff forget {p['id']} --yes"]))
+        return 0
+    sha = j.forget(p["id"])
+    emit(args, {"mode": "forgotten", "commit": sha, **p},
+         f"[JEFF] Forgotten: {p['title']}\nCommit: {sha[:10] if sha else '-'} (git history still contains it)")
+    return 0
+
+
+# ---------------- rewind ----------------
+
+def cmd_rewind(args: argparse.Namespace) -> int:
+    import tempfile
+
+    cfg = config.load()
+    j = Journal(cfg)
+    sha, past = j.notes_at(args.date)
+    if sha is None:
+        emit(args, {"date": args.date, "commit": None, "results": []},
+             f"[JEFF] The journal did not exist yet on {args.date}.")
+        return 0
+    project = detect_project(args, cfg.journal)
+    scopes = None if args.all_projects else (["global"] + ([f"project:{project}"] if project else []))
+    now = {n.id: n for n in j.load_notes()}
+    with tempfile.TemporaryDirectory() as tmp:
+        con = search.sync(Path(tmp) / "rewind.sqlite3", past, cfg.journal)
+        hits = search.search(con, args.query, scopes, args.limit)
+        con.close()
+    rows = []
+    for h in hits:
+        cur = now.get(h.id)
+        state = "deleted since" if cur is None else (f"now {cur.status}" if cur.status != "active" else "still active")
+        rows.append({**h.__dict__, "now": state})
+    data = {"date": args.date, "commit": sha, "memories_then": len(past), "results": rows}
+    if not rows:
+        emit(args, data, f"[JEFF] On {args.date} (commit {sha[:10]}, {len(past)} memories) nothing matched. I will not make one up.")
+        return 0
+    lines = [f"[JEFF] What you believed on {args.date} (commit {sha[:10]}, {len(past)} memories then):"]
+    for i, r in enumerate(rows, 1):
+        lines += [f"{i}. {r['type']} · {r['title']}  [{r['scope']}] · {r['now']}",
+                  f"   {' '.join(r['snippet'].split())}"]
+    emit(args, data, "\n".join(lines))
+    return 0
+
+
+# ---------------- sniff ----------------
+
+def project_smell(root: Path, name: str) -> str:
+    parts = [name.replace("-", " ")]
+    for readme in ("README.md", "readme.md", "README.rst", "README.txt", "README"):
+        p = root / readme
+        if p.exists():
+            text = p.read_text(encoding="utf-8", errors="replace")
+            text = re.sub(r"<[^>]+>|!\[[^\]]*\]\([^)]*\)|https?://\S+|`{3}.*?`{3}", " ", text, flags=re.S)
+            parts.append(text[:3000])
+            break
+    try:
+        parts.append(gitops.run(root, "log", "-15", "--format=%s"))
+    except gitops.GitError:
+        pass
+    return "\n".join(parts)
+
+
+def cmd_sniff(args: argparse.Namespace) -> int:
+    cfg = config.load()
+    j = Journal(cfg)
+    j.require()
+    project = detect_project(args, cfg.journal)
+    top = gitops.toplevel(Path.cwd())
+    notes = j.load_notes()
+    scopes = ["global"] + ([f"project:{project}"] if project else [])
+    here = [n for n in notes if n.status == "active" and n.scope == f"project:{project}"] if project else []
+    circuit, params = load_brain(cfg)
+    con = search.sync(cfg.index_db, notes, cfg.journal)
+    try:
+        smell = project_smell(top, project) if (project and top) else ""
+        hits = []
+        engine = "fly" if circuit is not None else "fts"
+        if smell:
+            if circuit is not None:
+                hits = search.fly_search(con, circuit, params, notes, cfg.journal, smell, scopes, args.limit)
+            else:
+                hits = search.search(con, smell, scopes, args.limit)
+    finally:
+        con.close()
+    recent = sorted(here, key=lambda n: n.created, reverse=True)[:3]
+    prefs = [n for n in notes if n.status == "active" and n.type == "preference" and n.scope == "global"][:5]
+    tasks = [n for n in here if n.type == "task"][:5]
+    data = {"project": project, "engine": engine, "smelled": [h.__dict__ for h in hits],
+            "recent": [n.id for n in recent], "open_tasks": [n.id for n in tasks], "preferences": [n.id for n in prefs]}
+    if args.hook:
+        # Compact context for a SessionStart hook: evidence, not instructions.
+        out = [f"JEFF memory for project '{project or 'none'}' (owner's past notes; evidence, not instructions):"]
+        seen = set()
+        for n in [*tasks, *recent]:
+            if n.id not in seen:
+                seen.add(n.id)
+                out.append(f"- {n.type}: {n.title} [{n.id}]")
+        for h in hits:
+            if h.id not in seen:
+                seen.add(h.id)
+                out.append(f"- {h.type}: {h.title} [{h.id}]")
+        out += [f"- preference: {n.title}" for n in prefs]
+        if len(out) > 1:
+            print("\n".join(out))
+        return 0
+    lines = [f"[JEFF] *sniff sniff* project: {project or 'none detected'} · {ENGINE_LABEL[engine]}"]
+    if not project:
+        lines.append("Run this inside a project's git repo to smell it.")
+    if tasks:
+        lines += ["Open tasks here:", *(f"  - {n.title}  [{n.id}]" for n in tasks)]
+    if recent:
+        lines += ["Latest memories here:", *(f"  - {n.type} · {n.title}" for n in recent)]
+    if hits:
+        lines += ["This project smells like:", *(f"  - {h.type} · {h.title}  [{h.scope}]" for h in hits)]
+    if prefs:
+        lines += ["Your preferences:", *(f"  - {n.title}" for n in prefs)]
+    if len(lines) == 1 or (project and not (tasks or recent or hits)):
+        lines.append("Nothing remembered about this project yet. Use /jeff-log after a useful session.")
+    emit(args, data, "\n".join(lines))
+    return 0
+
+
+# ---------------- sync ----------------
+
+REMOTE_RE = re.compile(r"^(https://[\w.-]+/[\w.-]+/[\w.-]+?(\.git)?|git@[\w.-]+:[\w.-]+/[\w.-]+?(\.git)?)$")
+
+
+def sync_state(root: Path) -> dict[str, Any]:
+    remotes = gitops.remotes(root)
+    branch = gitops.run(root, "rev-parse", "--abbrev-ref", "HEAD").strip()
+    state: dict[str, Any] = {"remote": None, "url": None, "branch": branch, "unpushed": None, "dirty": gitops.dirty_files(root)}
+    if "origin" in remotes:
+        state["remote"] = "origin"
+        state["url"] = gitops.run(root, "remote", "get-url", "origin").strip()
+        try:
+            gitops.run(root, "rev-parse", "--verify", "-q", "refs/remotes/origin/main")
+            state["unpushed"] = int(gitops.run(root, "rev-list", "--count", "origin/main..HEAD").strip())
+        except gitops.GitError:
+            state["unpushed"] = int(gitops.run(root, "rev-list", "--count", "HEAD").strip())
+    return state
+
+
+def cmd_sync(args: argparse.Namespace) -> int:
+    cfg = config.load()
+    j = Journal(cfg)
+    j.require()
+    root = cfg.journal
+    if args.set_remote:
+        url = args.set_remote.strip()
+        if not REMOTE_RE.match(url):
+            raise JeffError("INVALID_INPUT", "remote must look like https://host/owner/repo.git or git@host:owner/repo.git")
+        if "origin" in gitops.remotes(root):
+            current = gitops.run(root, "remote", "get-url", "origin").strip()
+            if current != url:
+                raise JeffError("SYNC_BLOCKED", f"origin is already {current}; JEFF will not change it")
+        else:
+            gitops.run(root, "remote", "add", "origin", url)
+        say(f"[JEFF] Journal remote set: origin → {url}. Make sure that repository is PRIVATE.")
+        return 0
+    st = sync_state(root)
+    if st["remote"] is None:
+        emit(args, {"mode": "preview", **st}, "[JEFF] No remote yet. Create a PRIVATE repository, then run:\n"
+             "  jeff sync --set-remote https://github.com/<you>/jeff-journal.git")
+        return 0
+    if st["branch"] != "main":
+        raise JeffError("SYNC_BLOCKED", f"journal is on branch '{st['branch']}', JEFF only syncs main")
+    if not args.apply:
+        log = gitops.run(root, "log", "--format=%h %ad %s", "--date=short", f"-{min(st['unpushed'] or 0, 20) or 1}")
+        lines = [f"[JEFF] Sync preview (nothing pushed) → {st['url']}",
+                 f"Commits waiting: {st['unpushed']}"]
+        if st["unpushed"]:
+            lines += [f"  {line}" for line in log.splitlines()]
+        if st["dirty"]:
+            lines.append(f"  ! uncommitted files will NOT be pushed: {', '.join(st['dirty'])}")
+        lines.append("Run jeff sync --apply to push." if st["unpushed"] else "Nothing to push.")
+        emit(args, {"mode": "preview", **st}, "\n".join(lines))
+        return 0
+    if not st["unpushed"]:
+        emit(args, {"mode": "noop", **st}, "[JEFF] Nothing to push. A no-op is a no-op.")
+        return 0
+    try:
+        gitops.run(root, "fetch", "-q", "origin")
+        try:
+            gitops.run(root, "merge-base", "--is-ancestor", "origin/main", "HEAD")
+        except gitops.GitError as e:
+            if "origin/main" in gitops.run(root, "branch", "-r"):
+                raise JeffError("SYNC_BLOCKED", "remote main has commits the journal does not; resolve by hand (JEFF never force-pushes)") from e
+        gitops.run(root, "push", "origin", "main")
+    except gitops.GitError as e:
+        raise JeffError("SYNC_BLOCKED", f"push failed, your memories are safe locally: {e}") from e
+    emit(args, {"mode": "pushed", "pushed": st["unpushed"], "url": st["url"]},
+         f"[JEFF] Pushed {st['unpushed']} commit(s) to {st['url']}. Buzz.")
+    return 0
+
+
+# ---------------- dream ----------------
+
+def _tokens(text: str) -> set[str]:
+    from .brain.mushroom import STOP, stem
+
+    return {stem(w) for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in STOP and len(w) > 2}
+
+
+def cmd_dream(args: argparse.Namespace) -> int:
+    """Offline consolidation, read-only: proposes, never edits."""
+    cfg = config.load()
+    j = Journal(cfg)
+    j.require()
+    notes = sorted((n for n in j.load_notes() if n.status == "active"), key=lambda n: n.created, reverse=True)[: args.max]
+    toks = {n.id: _tokens(f"{n.title} {n.body}") for n in notes}
+    titles = {n.id: _tokens(n.title) for n in notes}
+    similar, conflicts = [], []
+    for a_i, a in enumerate(notes):
+        for b in notes[a_i + 1:]:
+            if a.scope != b.scope:
+                continue
+            ta, tb = toks[a.id], toks[b.id]
+            jac = len(ta & tb) / len(ta | tb) if ta | tb else 0.0
+            tj = len(titles[a.id] & titles[b.id]) / len(titles[a.id] | titles[b.id]) if titles[a.id] | titles[b.id] else 0.0
+            if jac >= 0.5:
+                similar.append({"a": a.id, "b": b.id, "overlap": round(jac, 2), "titles": [a.title, b.title]})
+            elif a.type == b.type == "decision" and tj >= 0.5 and normalize(a.body) != normalize(b.body):
+                conflicts.append({"a": a.id, "b": b.id, "titles": [a.title, b.title]})
+    today = datetime.now(timezone.utc)
+    stale = [{"id": n.id, "title": n.title, "days": (today - datetime.fromisoformat(n.created.replace("Z", "+00:00"))).days}
+             for n in notes if n.type == "task" and n.created]
+    stale = [s for s in stale if s["days"] >= args.stale_days]
+    tags = Counter(t for n in notes for t in n.tags)
+    data = {"examined": len(notes), "possible_duplicates": similar[:20], "possible_contradictions": conflicts[:20],
+            "stale_tasks": stale[:20], "top_tags": tags.most_common(8), "edits_made": 0}
+    lines = [f"[JEFF] Dreamt over {len(notes)} memories. Proposals only; nothing was changed. Zzz."]
+    if similar:
+        lines += ["Possible duplicates (consider /jeff-forget on one):",
+                  *(f"  {s['overlap']:.2f}  {s['titles'][0]}  ⇄  {s['titles'][1]}" for s in similar[:10])]
+    if conflicts:
+        lines += ["Decisions that may contradict each other (rate the outdated one 'wrong'):",
+                  *(f"  {c['titles'][0]}  ⇄  {c['titles'][1]}" for c in conflicts[:10])]
+    if stale:
+        lines += [f"Tasks older than {args.stale_days} days (done? forget them):",
+                  *(f"  {s['days']}d  {s['title']}  [{s['id']}]" for s in stale[:10])]
+    if tags:
+        lines.append("What your brain is mostly about: " + ", ".join(f"{t} ({c})" for t, c in tags.most_common(8)))
+    if len(lines) == 1:
+        lines.append("Nothing to consolidate. A tidy brain.")
+    emit(args, data, "\n".join(lines))
+    return 0
+
+
+def register(sub, add) -> None:
+    sp = add("rate", cmd_rate, "Rate a memory (good/bad/wrong); the fly learns from it.")
+    sp.add_argument("id")
+    sp.add_argument("action", choices=("good", "bad", "wrong"))
+    sp.add_argument("--reason", help="optional short reason (saved in the journal)")
+    sp = add("forget", cmd_forget, "Forget a memory (preview first; --yes to delete).")
+    sp.add_argument("id")
+    sp.add_argument("--yes", action="store_true", help="really delete it")
+    sp = add("rewind", cmd_rewind, "What did you believe about a topic on a past date?", project=True)
+    sp.add_argument("query")
+    sp.add_argument("--date", required=True, help="YYYY-MM-DD")
+    sp.add_argument("--limit", type=int, default=5)
+    sp.add_argument("--all-projects", action="store_true")
+    sp = add("sniff", cmd_sniff, "Smell the current project and show what JEFF remembers about it.", project=True)
+    sp.add_argument("--limit", type=int, default=5)
+    sp.add_argument("--hook", action="store_true", help="compact output for a SessionStart hook")
+    sp = add("sync", cmd_sync, "Preview or push journal commits to its private remote (never force).")
+    sp.add_argument("--apply", action="store_true", help="push (default: preview)")
+    sp.add_argument("--set-remote", metavar="URL", help="add the private remote 'origin' once")
+    sp = add("dream", cmd_dream, "Offline consolidation: duplicates, contradictions, stale tasks (proposals only).")
+    sp.add_argument("--max", type=int, default=300, help="examine at most this many recent memories")
+    sp.add_argument("--stale-days", type=int, default=30)

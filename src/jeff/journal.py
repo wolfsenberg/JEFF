@@ -272,6 +272,62 @@ class Journal:
             self._save_events(events)
         return receipt
 
+    # ---------- owner-directed changes ----------
+    def _rel(self, note: Note) -> str:
+        assert note.path is not None
+        return note.path.relative_to(self.root).as_posix()
+
+    def forget_preview(self, note_id: str) -> dict[str, Any]:
+        self.require()
+        note = self.get(note_id)
+        rel = self._rel(note)
+        history = gitops.run(self.root, "log", "--format=%h", "--", rel).split()
+        return {"id": note.id, "type": note.type, "title": note.title, "scope": note.scope, "path": rel,
+                "commits_touching": len(history),
+                "effects": [
+                    "the file is deleted and INDEX.md is regenerated in one commit",
+                    "search indexes and fly fingerprints drop it on the next recall",
+                    "earlier commits still contain it; if the journal was ever pushed, the remote copy keeps that history",
+                ]}
+
+    def forget(self, note_id: str) -> str | None:
+        preview = self.forget_preview(note_id)
+        (self.root / preview["path"]).unlink()
+        self.write_index(self.load_notes())
+        return gitops.commit_paths(self.root, [preview["path"], "INDEX.md"],
+                                   f"jeff(forget): remove {preview['id']}\n\nLogged-by: jeff {__version__}")
+
+    def set_status(self, note_id: str, status: str, reason: str = "") -> tuple[Note, str | None]:
+        self.require()
+        if status not in N.STATUSES:
+            raise JeffError("INVALID_INPUT", f"status must be one of: {', '.join(N.STATUSES)}")
+        note = self.get(note_id)
+        if note.status == status:
+            return note, None
+        note.status = status
+        assert note.path is not None
+        note.path.write_text(N.render(note), encoding="utf-8", newline="\n")
+        self.write_index(self.load_notes())
+        msg = f"jeff(rate): mark {note.id} {status}" + (f"\n\nReason: {reason}" if reason else "")
+        return note, gitops.commit_paths(self.root, [self._rel(note), "INDEX.md"], f"{msg}\n\nLogged-by: jeff {__version__}")
+
+    def notes_at(self, when: str) -> tuple[str | None, list[Note]]:
+        """Notes as they were at the end of a date (YYYY-MM-DD), read from git history."""
+        self.require()
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", when):
+            raise JeffError("INVALID_INPUT", "date must be YYYY-MM-DD")
+        sha = gitops.run(self.root, "rev-list", "-1", f"--before={when} 23:59:59", "HEAD").strip()
+        if not sha:
+            return None, []
+        out: list[Note] = []
+        for rel in gitops.run(self.root, "ls-tree", "-r", "--name-only", sha, "--", "notes").split("\n"):
+            if rel.endswith(".md"):
+                try:
+                    out.append(N.parse(gitops.run(self.root, "show", f"{sha}:{rel}"), self.root / rel))
+                except N.NoteParseError:
+                    continue
+        return sha, out
+
     # ---------- index ----------
     def write_index(self, notes: list[Note]) -> None:
         active = sorted((n for n in notes if n.status == "active"), key=lambda n: (n.created, n.id), reverse=True)
