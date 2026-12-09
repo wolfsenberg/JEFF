@@ -8,7 +8,7 @@
 <hr>
 
 <p align="center">
-  Just an Evolving Fruit Fly: a git-native second brain for your AI coding agents, indexed by real fly wiring.
+  Just an Evolving Fruit Fly: a memory for your AI coding agents that keeps only what you approve, and remembers why you changed your mind.
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
   <a href="docs/IMPLEMENTATION_PLAN.md"><img src="https://img.shields.io/badge/stage-early%20development-C2361C?style=flat-square&amp;labelColor=555555" alt="Stage: early development" height="20"></a>
 </p>
 
-JEFF (Just an Evolving Fruit Fly) keeps only what you choose to keep: decisions, reusable prompts, preferences, lessons, facts and tasks. Every memory is a markdown file in your own private git repo, the journal, and every memory you approve is one real commit. Claude Code and Codex share the same journal through `/jeff-*` skills. Memories can also be fingerprinted and searched by the real wiring of the fruit fly's mushroom body, 319 projection neurons onto 4,887 Kenyon cells from the FlyWire connectome, and every claim about that brain is measured against plain search and against a rewired control.
+JEFF (Just an Evolving Fruit Fly) keeps only what you choose to keep: decisions, reusable prompts, preferences, lessons, facts and tasks. Every memory is a markdown file in your own private git repo, the journal, and every memory you approve is one real commit. When you change your mind, JEFF links the new decision to the one it replaced, so any agent can see not just what you decided but how and why that changed, and gets warned before it walks you back into an option you already left. Claude Code, Codex and any MCP client share the same journal. Memories can also be fingerprinted and searched by the real wiring of the fruit fly's mushroom body, 319 projection neurons onto 4,887 Kenyon cells from the FlyWire connectome, and every claim about that brain is measured against plain search and against a rewired control.
 
 ## Features
 
@@ -29,12 +29,51 @@ JEFF (Just an Evolving Fruit Fly) keeps only what you choose to keep: decisions,
 - **Approval-first capture:** `/jeff-log` drafts memories from the visible conversation and shows a preview. Nothing is saved or committed until you approve. Partial context (after compaction) is labelled as such.
 - **Honest commits:** Exactly one commit per approved memory, using your normal git identity. No empty, backdated or timer commits; a retry of the same event never creates a second commit.
 - **Duplicates and conflicts:** Exact-duplicate detection, idempotency keys (same event returns the same receipt; the same key with changed content is rejected), and a warning when a new note shares a title with an old one, keeping both instead of overwriting.
-- **Changing your mind:** `--supersedes <id>` replaces an outdated decision in the same commit. The old memory is kept and marked superseded, so recall stops returning it and `jeff rewind` still shows what you believed then.
+- **Decision lineage:** `--supersedes <id>` links a new decision to the one it replaces, in the same commit; the old one is kept. `jeff why <topic>` shows the whole chain, newest first, with dates, the agent that saved each step and the reason. Recall says "changed your mind" when a question is about an option you left behind, the save preview warns when a new memory goes back to one, and each session starts with your recent changes of mind. See [Decision lineage](#decision-lineage).
 - **Session start:** `jeff install-hook` (preview first) makes every Claude Code session open with the project's open tasks, latest memories and your preferences. `jeff sniff` shows the same on demand.
 - **Secret guard:** Rejects notes that look like they contain keys, tokens, private keys, passwords or credential URLs, without printing or saving the content.
 - **Scoped recall:** `/jeff-recall` searches the current project plus your global memories with SQLite FTS5 and abstains when nothing matches. Other projects stay hidden unless you explicitly pass `--all-projects`. Results are presented as evidence, never as instructions.
 - **Fly brain (experimental):** It learns from `jeff rate` within its life and evolves across generations with `jeff evolve`. `jeff brain download` fetches pinned, checksummed FlyWire v783 data; `jeff brain build` extracts the mushroom body; `jeff recall --engine fly` searches memories by Kenyon-cell fingerprint. `jeff lab` benchmarks it against keyword search and against degree-preserving shuffled wiring. See [The fly brain](#the-fly-brain) for measured results.
 - **Local-first:** No server, no API key, no paid service. The core needs only the Python standard library and git; the optional `brain` extra adds pyarrow to read the connectome once. Push is never automatic.
+
+## Decision lineage
+
+The expensive mistake an agent makes is not forgetting a fact; it is cheerfully walking you back into a decision you already reversed. JEFF keeps every change of mind as a linked, committed chain:
+
+```text
+> /jeff-why atlas jobs
+
+[JEFF] How your thinking on "atlas jobs" evolved · global + project:atlas
+1. Run Atlas background jobs from a Postgres-backed queue   (current · decision · 2026-12-09 · from cursor)
+     Drop Redis to cut one piece of infrastructure.
+   replaced: Run Atlas background jobs with a Redis queue   (2026-11-20 · from codex)
+     We need retries and visibility into failed jobs.
+   replaced: Run Atlas background jobs with cron   (2026-10-02 · from claude-code)
+     A few nightly scripts are enough.
+
+> /jeff-recall should atlas jobs go through redis?
+  ! changed your mind: "Run Atlas background jobs with a Redis queue" was replaced on 2026-12-09 by
+    "Run Atlas background jobs from a Postgres-backed queue" because: Drop Redis to cut one piece of infrastructure.
+```
+
+It is built from the journal alone: each memory stores the id it `supersedes`, git keeps every version, and nothing is ever overwritten. Any agent sees the same chain, through the skills (`/jeff-why`) or MCP (`jeff_why`).
+
+**Measured** with `jeff bench lineage`: decision histories, questions that revisit a replaced option, control questions, and new memories that go back to one, refine the current one or are unrelated. It measures what the agent is shown, not what a model then does with it. The honest number is the last column, from cases written by a separate agent that had never seen JEFF's code or earlier cases, run once after the design was frozen ([report](evaluations/reports/lineage_v3-2026-12-09.md)):
+
+| | Before lineage | v1, my own cases | v2, independent (first run) | **v3, independent, held out** |
+| --- | --- | --- | --- | --- |
+| Revisit question: current decision shown | 0.93–1.0 | 1.0 | 0.93 | **1.0** |
+| Revisit question: change named, with the reason | 0 | 0.80 | 0.64 | **0.93** |
+| False alarms on unrelated questions | 0 | 0 | 0.60 | **0.10** |
+| Return to an old option caught when saving | 0 | 1.0 | 0.38 | **0.75** |
+| False alarms when saving | 0 | 0 | 0 | **0.30** |
+
+What this says:
+
+- **The recall guard works.** On unseen cases JEFF named the change, with its reason, for 13 of 14 questions about an option you already left, with one false alarm in ten.
+- **The save guard is useful but noisy.** It caught 6 of 8 returns, but also warned on 3 of 10 harmless memories. It only warns in the preview and never blocks a save; making it quieter is next.
+- **My own cases flattered the design.** The first independent set exposed a 60 % false-alarm rate; the rule was changed to count only words you no longer use in any current memory, and a fresh independent set was written to measure the result. Every run is kept in [evaluations/reports](evaluations/reports/).
+- Plain keyword recall already shows the current decision most of the time; what lineage adds is saying *that* it changed and *why*, which is what stops an agent from proposing the old option again.
 
 ## Example
 
@@ -190,6 +229,7 @@ jeff lab                                # re-run the benchmark (a few minutes)
 | `/jeff-sniff` | `jeff sniff [--hook]` | Open tasks, latest and related memories for the project you are in | Working |
 | `/jeff-rate` | `jeff rate <id> good\|bad\|wrong [--reason ...]` | Feedback that trains the fly's output synapses; `wrong` also marks the memory disputed | Working |
 | `/jeff-forget` | `jeff forget <id> [--yes]` | Remove a memory after a preview; git history keeps it | Working |
+| `/jeff-why` | `jeff why "topic"` | How a decision evolved: every version, when, from which agent, and why | Working |
 | `/jeff-rewind` | `jeff rewind "topic" --date YYYY-MM-DD` | What you believed about a topic on an earlier date | Working |
 | `/jeff-dream` | `jeff dream` | Read-only report: near-duplicates, conflicting decisions, stale tasks | Working |
 | `/jeff-sync` | `jeff sync [--set-remote URL] [--apply]` | Preview, then push journal commits to your private remote (never forces) | Working |

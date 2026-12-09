@@ -1,0 +1,53 @@
+{
+ "case_set": "lineage_v3",
+ "date": "2026-12-09",
+ "minutes": 0.2,
+ "counts": {
+  "revisit questions": 14,
+  "control questions": 10,
+  "returning drafts": 8,
+  "other drafts": 10
+ },
+ "recall": {
+  "no memory": {
+   "current decision shown": 0.0,
+   "change named": 0.0,
+   "false alarms": 0.0
+  },
+  "keyword recall, before lineage": {
+   "current decision shown": 1.0,
+   "change named": 0.0,
+   "false alarms": 0.0
+  },
+  "JEFF with lineage": {
+   "current decision shown": 1.0,
+   "change named": 0.929,
+   "false alarms": 0.1
+  }
+ },
+ "drafts": {
+  "before lineage (same-title warning only)": {
+   "returns caught": 0.0,
+   "false alarms": 0.0
+  },
+  "JEFF with lineage": {
+   "returns caught": 0.75,
+   "false alarms": 0.3
+  }
+ },
+ "misses": {
+  "recall": [],
+  "recall false alarms": [
+   "which MLflow experiment should orchard sweeps log to?"
+  ],
+  "drafts": [
+   "Query tidepool products with to_tsquery on a tsvector column",
+   "Use black as the Python formatter"
+  ],
+  "draft false alarms": [
+   "Tag orchard MLflow runs with git commit and dataset version",
+   "Enable MkDocs Material search and versioned docs with mike",
+   "Quill prints progress bars to stderr only"
+  ]
+ }
+}

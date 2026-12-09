@@ -1,0 +1,44 @@
+{
+ "case_set": "lineage_v1",
+ "date": "2026-12-09",
+ "minutes": 0.4,
+ "counts": {
+  "revisit questions": 15,
+  "control questions": 10,
+  "returning drafts": 8,
+  "other drafts": 10
+ },
+ "recall": {
+  "no memory": {
+   "current decision shown": 0.0,
+   "change named": 0.0,
+   "false alarms": 0.0
+  },
+  "keyword recall, before lineage": {
+   "current decision shown": 0.933,
+   "change named": 0.0,
+   "false alarms": 0.0
+  },
+  "JEFF with lineage": {
+   "current decision shown": 1.0,
+   "change named": 0.8,
+   "false alarms": 0.0
+  }
+ },
+ "drafts": {
+  "before lineage (same-title warning only)": {
+   "returns caught": 0.0,
+   "false alarms": 0.0
+  },
+  "JEFF with lineage": {
+   "returns caught": 1.0,
+   "false alarms": 0.0
+  }
+ },
+ "misses": {
+  "recall": [],
+  "recall false alarms": [],
+  "drafts": [],
+  "draft false alarms": []
+ }
+}

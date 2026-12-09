@@ -70,6 +70,15 @@ wiring, and results are published whether the fly wins or loses.
 - [x] Prior fly-wiring work cited; JEFF's result presented as an independent replication
 - [ ] LongMemEval (≈280 MB; needs the owner's approval to download)
 
+## Phase 3e: decision lineage (the golden feature)
+
+- [x] `supersedes` stored in the memory's frontmatter; `jeff why` traces chains newest first (dates, agent, reason)
+- [x] Recall names changes of mind; save preview warns on returns; session start lists recent changes; `/jeff-why`, `jeff_why` (MCP)
+- [x] `jeff bench lineage`; independent held-out cases (v3): change named 0.93, recall false alarms 0.10, returns caught 0.75, save false alarms 0.30
+- [ ] Quieter save guard (target: false alarms ≤ 0.10 on a fresh independent set)
+- [ ] Paraphrased returns ("flat-file database" for SQLite) need a semantic encoder; keyword words cannot see them
+- [ ] Agent-level test: does a real model, given JEFF's output, avoid proposing the replaced option?
+
 ## Phase 4: compass, forgetting, sleep
 
 - [ ] Central-complex ring as current-project tracker (vs last-folder baseline)
