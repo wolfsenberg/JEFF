@@ -508,8 +508,25 @@ def cmd_bench(args: argparse.Namespace) -> int:
 
         cases = Path(args.cases) if args.cases else Path(__file__).resolve().parents[2] / "evaluations" / "cases" / "lineage_v1.json"
         out = Path(args.out) if args.out else cfg.home / "lab"
-        say("[JEFF] Decision lineage: does JEFF stop agents from reopening replaced decisions?")
-        report = run_lineage(cases, out, log=say)
+        from . import semantic
+
+        model_home = cfg.home if semantic.load(cfg.home) is not None else None
+        say("[JEFF] Decision lineage: does JEFF stop agents from reopening replaced decisions?"
+            + (" (words, then words + meaning)" if model_home else " (words only; meaning search not set up)"))
+        report = run_lineage(cases, out, log=say, model_home=model_home)
+        say(report.read_text(encoding="utf-8"))
+        return 0
+    if args.suite == "semantic":
+        from . import semantic
+        from .bench_semantic import run_semantic
+
+        enc = semantic.load(cfg.home)
+        if enc is None:
+            raise JeffError("SEMANTIC_UNAVAILABLE", "meaning search not set up. Run: jeff semantic download")
+        cases = Path(args.cases) if args.cases else Path(__file__).resolve().parents[2] / "evaluations" / "cases" / "recall_v1.json"
+        out = Path(args.out) if args.out else cfg.home / "lab"
+        say("[JEFF] Meaning vs keywords: local embeddings against BM25 (lab set + LoCoMo).")
+        report = run_semantic(enc, cases, cfg.home, out, log=say)
         say(report.read_text(encoding="utf-8"))
         return 0
     if args.suite == "tokens":
@@ -538,8 +555,8 @@ def cmd_bench(args: argparse.Namespace) -> int:
 
 def register(sub, add) -> None:
     sp = add("bench", cmd_bench, "Score JEFF's search engines on a public benchmark (LoCoMo).", json_flag=False)
-    sp.add_argument("suite", choices=("locomo", "tokens", "lineage"))
-    sp.add_argument("--cases", help="case set JSON (lineage only; default: evaluations/cases/lineage_v1.json)")
+    sp.add_argument("suite", choices=("locomo", "tokens", "lineage", "semantic"))
+    sp.add_argument("--cases", help="case set JSON (lineage: lineage_v1.json; semantic: recall_v1.json)")
     sp.add_argument("--out", help="report folder (default: <JEFF_HOME>/lab)")
     add("mcp", cmd_mcp, "Serve JEFF over MCP (stdio) for any MCP client: Claude Code, Codex, Cursor, Gemini CLI...",
         json_flag=False)

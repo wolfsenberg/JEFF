@@ -1,0 +1,89 @@
+{
+ "case_set": "lineage_v4",
+ "date": "2026-12-12",
+ "minutes": 1.7,
+ "counts": {
+  "revisit questions": 14,
+  "control questions": 10,
+  "returning drafts": 8,
+  "other drafts": 10
+ },
+ "recall": {
+  "no memory": {
+   "current decision shown": 0.0,
+   "change named": 0.0,
+   "false alarms": 0.0
+  },
+  "keyword recall, before lineage": {
+   "current decision shown": 0.786,
+   "change named": 0.0,
+   "false alarms": 0.0
+  },
+  "JEFF with lineage": {
+   "current decision shown": 1.0,
+   "change named": 0.643,
+   "false alarms": 0.1
+  },
+  "JEFF with lineage + meaning": {
+   "current decision shown": 1.0,
+   "change named": 0.714,
+   "false alarms": 0.1
+  }
+ },
+ "drafts": {
+  "before lineage (same-title warning only)": {
+   "returns caught": 0.0,
+   "false alarms": 0.0
+  },
+  "JEFF with lineage": {
+   "returns caught": 0.5,
+   "false alarms": 0.0
+  },
+  "JEFF with lineage + meaning": {
+   "returns caught": 0.625,
+   "false alarms": 0.0
+  }
+ },
+ "by_wording": {
+  "JEFF with lineage": {
+   "change named (named)": 0.429,
+   "returns caught (named)": 0.75,
+   "change named (paraphrased)": 0.857,
+   "returns caught (paraphrased)": 0.25
+  },
+  "JEFF with lineage + meaning": {
+   "change named (named)": 0.571,
+   "returns caught (named)": 0.75,
+   "change named (paraphrased)": 0.857,
+   "returns caught (paraphrased)": 0.5
+  }
+ },
+ "meaning_settings": {
+  "min": 0.8,
+  "margin": 0.0
+ },
+ "misses": {
+  "recall": [],
+  "recall false alarms": [
+   "how does FCM token refresh work on Android for streak notifications?"
+  ],
+  "drafts": [
+   "Bring back Redux Toolkit for workout state",
+   "Route notifications through a hosted push vendor",
+   "Carry game packets over the browser-friendly upgraded HTTP connection",
+   "One common login for the contractor crew"
+  ],
+  "draft false alarms": [],
+  "recall (meaning)": [],
+  "recall false alarms (meaning)": [
+   "how does FCM token refresh work on Android for streak notifications?"
+  ],
+  "drafts (meaning)": [
+   "Bring back Redux Toolkit for workout state",
+   "Carry game packets over the browser-friendly upgraded HTTP connection",
+   "One common login for the contractor crew"
+  ],
+  "draft false alarms (meaning)": []
+ },
+ "about": "Held-out cases written without access to JEFF's code or earlier cases; about half the probes describe the old option without naming it."
+}

@@ -1,0 +1,277 @@
+{
+  "name": "lineage_v4",
+  "about": "Held-out cases written without access to JEFF's code or earlier cases; about half the probes describe the old option without naming it.",
+  "chains": [
+    {
+      "key": "tp-state",
+      "project": "tidepool",
+      "versions": [
+        {
+          "title": "Use Redux Toolkit for app state",
+          "body": "Global app state lives in Redux Toolkit slices. API calls go through createAsyncThunk. One store, configured in src/store/index.ts.",
+          "source": "claude-code"
+        },
+        {
+          "title": "Move app state from Redux to Zustand",
+          "body": "Replaced the Redux Toolkit slices with small Zustand stores. Slice/action boilerplate was slowing every feature, and selector churn caused rerenders on the live workout screen. Server data now goes through TanStack Query instead of thunks.",
+          "source": "codex"
+        }
+      ]
+    },
+    {
+      "key": "tp-push",
+      "project": "tidepool",
+      "versions": [
+        {
+          "title": "Send push notifications through OneSignal",
+          "body": "Use OneSignal for reminders and streak notifications. Marketing can build segments in its dashboard without app releases.",
+          "source": "claude-code"
+        },
+        {
+          "title": "Send push notifications via FCM and APNs directly",
+          "body": "Dropped OneSignal. Its SDK added ~2 MB to the bundle, segmentation needed a paid tier, and the privacy review flagged sending device identifiers to a third party. We now call FCM (Android) and APNs (iOS) from our own notify worker; segments are SQL queries on our side.",
+          "source": "claude-code"
+        }
+      ]
+    },
+    {
+      "key": "tp-offline",
+      "project": "tidepool",
+      "versions": [
+        {
+          "title": "Cache workouts offline in AsyncStorage",
+          "body": "Store the user's workouts as one JSON blob per month in AsyncStorage so the log works without signal at the pool.",
+          "source": "codex"
+        },
+        {
+          "title": "Store offline workouts in expo-sqlite",
+          "body": "AsyncStorage choked once heavy users passed ~6 MB and we could not query by stroke or date without parsing everything. Moved workouts into a local SQLite table via expo-sqlite with a hand-written sync to the API.",
+          "source": "claude-code"
+        },
+        {
+          "title": "Use WatermelonDB for offline workouts and sync",
+          "body": "The hand-rolled sync around expo-sqlite kept producing duplicate laps after conflicts. Switched to WatermelonDB: lazy loading keeps the history screen fast and its pull/push sync protocol replaces our custom code.",
+          "source": "claude-code"
+        }
+      ]
+    },
+    {
+      "key": "ll-orch",
+      "project": "loomline",
+      "versions": [
+        {
+          "title": "Run pipeline steps as cron jobs on the ingest VM",
+          "body": "Each step (pull, clean, rollup) is a shell script triggered by crontab on ingest-01. Logs go to /var/log/loomline.",
+          "source": "codex"
+        },
+        {
+          "title": "Orchestrate the pipeline with Airflow",
+          "body": "Replaced the crontab entries with Airflow DAGs. Cron gave us no retries, no backfills and failures were silent until a dashboard went stale.",
+          "source": "codex"
+        },
+        {
+          "title": "Move orchestration from Airflow to Dagster",
+          "body": "Airflow's scheduler kept stalling on DAG parsing and local testing was painful. Dagster gives asset-based lineage, sensors for late station files and runs locally in tests. All Airflow DAGs ported to Dagster assets.",
+          "source": "claude-code"
+        }
+      ]
+    },
+    {
+      "key": "ll-format",
+      "project": "loomline",
+      "versions": [
+        {
+          "title": "Land raw sensor readings as gzipped CSV",
+          "body": "Raw readings are written as gzipped CSV files to the landing bucket, one file per station per hour.",
+          "source": "codex"
+        },
+        {
+          "title": "Land raw sensor readings as Parquet partitioned by day",
+          "body": "CSV kept drifting types (empty strings vs nulls, station ids losing leading zeros), files were ~6x larger and every scan read every column. Now Parquet with an explicit schema, partitioned by observation date.",
+          "source": "claude-code"
+        }
+      ]
+    },
+    {
+      "key": "ll-dedupe",
+      "project": "loomline",
+      "versions": [
+        {
+          "title": "Deduplicate readings with a nightly DISTINCT ON query",
+          "body": "Stations resend readings after reconnecting. A nightly warehouse job rebuilds readings_clean with DISTINCT ON (station_id, observed_at).",
+          "source": "claude-code"
+        },
+        {
+          "title": "Deduplicate at ingest with a station/time idempotency key",
+          "body": "The nightly rebuild let duplicates sit in dashboards for up to a day and its cost grew with the table. Ingest now upserts on (station_id, observed_at), so duplicates never land.",
+          "source": "codex"
+        }
+      ]
+    },
+    {
+      "key": "ik-netcode",
+      "project": "ironkeep",
+      "versions": [
+        {
+          "title": "Use WebSockets over TCP for game traffic",
+          "body": "Clients and the match server talk over a WebSocket connection. Same stack for web and desktop clients, easy to debug.",
+          "source": "claude-code"
+        },
+        {
+          "title": "Switch game traffic to UDP with ENet",
+          "body": "With 2% packet loss, TCP head-of-line blocking caused visible rubber-banding. Moved state updates to UDP via ENet with unreliable channels for snapshots and a reliable channel for inputs and chat.",
+          "source": "claude-code"
+        }
+      ]
+    },
+    {
+      "key": "ik-tick",
+      "project": "ironkeep",
+      "versions": [
+        {
+          "title": "Run the simulation at 60 Hz tick rate",
+          "body": "Server simulates and sends snapshots 60 times a second for responsive combat.",
+          "source": "codex"
+        },
+        {
+          "title": "Drop server tick to 30 Hz with client interpolation",
+          "body": "At 60 Hz we only fit 8 matches per core and playtesters could not tell the difference once clients interpolated. Server now ticks at 30 Hz; clients interpolate between snapshots with a small render delay.",
+          "source": "codex"
+        }
+      ]
+    },
+    {
+      "key": "ik-match",
+      "project": "ironkeep",
+      "versions": [
+        {
+          "title": "Keep the matchmaking queue in memory inside the lobby process",
+          "body": "The lobby process holds waiting players in an in-memory list and pairs them every second.",
+          "source": "claude-code"
+        },
+        {
+          "title": "Move the matchmaking queue to Redis sorted sets",
+          "body": "Every lobby restart or deploy dropped everyone in queue, and we could not run more than one lobby. Queue is now a Redis sorted set scored by rating; any lobby instance can pop pairs.",
+          "source": "claude-code"
+        }
+      ]
+    },
+    {
+      "key": "ld-auth",
+      "project": "ledgerdesk",
+      "versions": [
+        {
+          "title": "Protect LedgerDesk with a shared basic-auth password",
+          "body": "Internal only, so nginx basic auth with one password kept in the team vault is enough for now.",
+          "source": "codex"
+        },
+        {
+          "title": "Sign in to LedgerDesk with company SSO over OIDC",
+          "body": "The shared password showed up in a ticket screenshot and we had no per-user audit trail for refunds. Replaced basic auth with OIDC against the company identity provider; roles come from groups.",
+          "source": "claude-code"
+        }
+      ]
+    },
+    {
+      "key": "ld-ui",
+      "project": "ledgerdesk",
+      "versions": [
+        {
+          "title": "Build the LedgerDesk frontend as a React single-page app",
+          "body": "React SPA with React Router, talking to the Flask API over JSON.",
+          "source": "claude-code"
+        },
+        {
+          "title": "Rewrite LedgerDesk screens as server-rendered templates with htmx",
+          "body": "Two people maintain this tool. The SPA duplicated every validation rule and the build chain needed constant upkeep. Screens are now Jinja templates with htmx for partial updates; no separate frontend build.",
+          "source": "codex"
+        }
+      ]
+    },
+    {
+      "key": "ld-export",
+      "project": "ledgerdesk",
+      "versions": [
+        {
+          "title": "Email CSV exports to finance as attachments",
+          "body": "Month-end exports are generated at 02:00 on the 1st and emailed to the finance list as CSV attachments.",
+          "source": "codex"
+        },
+        {
+          "title": "Drop month-end exports on the shared network drive",
+          "body": "Attachments over 10 MB bounced and copies piled up in inboxes. Exports now go to the finance share on the network drive.",
+          "source": "codex"
+        },
+        {
+          "title": "Publish exports to object storage behind expiring signed links",
+          "body": "The network drive was readable by half the company and its offsite sync broke twice. Exports now go to a private bucket; LedgerDesk shows signed links that expire after 7 days and logs who downloaded what.",
+          "source": "claude-code"
+        }
+      ]
+    }
+  ],
+  "memories": [
+    {"project": "tidepool", "title": "Lap detection uses accelerometer peaks", "body": "Watch app detects turns from accelerometer peaks above 2.5 g with a 4 s refractory window. Breaststroke needs a lower threshold."},
+    {"project": "tidepool", "title": "Charts drawn with victory-native", "body": "Pace and stroke-rate charts use victory-native. Keep chart colors in theme.ts so dark mode stays consistent."},
+    {"project": "tidepool", "title": "Release through staged rollout", "body": "Play Store releases go to 10% for 48 hours before full rollout; iOS uses phased release."},
+    {"project": "tidepool", "title": "Units default from device locale", "body": "Pool length unit (meters/yards) defaults from device locale but is stored per pool, not per user."},
+    {"project": "loomline", "title": "Station clocks are not trusted", "body": "Some stations drift by minutes. Use the gateway receive time when the station timestamp is more than 5 minutes off and flag the row."},
+    {"project": "loomline", "title": "Rollup dashboards in Metabase", "body": "Hourly and daily rollups are exposed in Metabase. Dashboards read only from the rollup schema, never raw."},
+    {"project": "loomline", "title": "Temperature stored in tenths of a degree", "body": "Store temperature as integer tenths of a degree Celsius to avoid float noise in aggregates."},
+    {"project": "loomline", "title": "Station metadata comes from the field team sheet", "body": "Station locations and install dates are synced weekly from the field team's sheet; the sheet wins on conflicts."},
+    {"project": "ironkeep", "title": "Server-side hit validation with lag compensation", "body": "Hits are validated by rewinding hitboxes to the shooter's view time, capped at 200 ms of rewind."},
+    {"project": "ironkeep", "title": "Map rotation config in YAML", "body": "Map pool and rotation weights live in config/maps.yaml and reload without a restart."},
+    {"project": "ironkeep", "title": "Speed hack check", "body": "Reject movement inputs that exceed max speed by more than 10% over a 1 s window; three strikes kicks the player."},
+    {"project": "ironkeep", "title": "Structured JSON logs from match servers", "body": "Match servers log JSON lines with match_id and tick on every line so traces can be stitched in the log viewer."},
+    {"project": "ledgerdesk", "title": "Refunds above 500 need a second approver", "body": "Any refund over 500 in account currency requires approval from a second finance user before it is sent."},
+    {"project": "ledgerdesk", "title": "Invoice numbers are year-prefixed", "body": "Invoice numbers look like 2026-000123 and reset each January; never reuse a number even after voiding."},
+    {"project": "ledgerdesk", "title": "Vendor table paginates server-side", "body": "Vendor list pages 50 rows at a time on the server; search hits a trigram index on vendor name."},
+    {"project": "ledgerdesk", "title": "Audit log is append-only", "body": "Every write in LedgerDesk inserts into audit_events; the table has no UPDATE or DELETE grants."}
+  ],
+  "recall_probes": [
+    {"q": "how do I add a new Redux slice for the lap timer?", "project": "tidepool", "chain": "tp-state", "wording": "named"},
+    {"q": "how do I build an audience of lapsed swimmers in the hosted push vendor's dashboard?", "project": "tidepool", "chain": "tp-push", "wording": "paraphrased"},
+    {"q": "where do we stash the monthly workout JSON in the phone's simple key-value store?", "project": "tidepool", "chain": "tp-offline", "wording": "paraphrased"},
+    {"q": "what's the expo-sqlite schema for the workouts table?", "project": "tidepool", "chain": "tp-offline", "wording": "named"},
+    {"q": "how do I add a crontab entry for the hourly rollup?", "project": "loomline", "chain": "ll-orch", "wording": "named"},
+    {"q": "how do I write a new Airflow DAG for the station rollup?", "project": "loomline", "chain": "ll-orch", "wording": "named"},
+    {"q": "what delimiter and quoting do we use when writing the raw comma-separated text files to the bucket?", "project": "loomline", "chain": "ll-format", "wording": "paraphrased"},
+    {"q": "can you extend the nightly DISTINCT ON dedupe query to cover humidity too?", "project": "loomline", "chain": "ll-dedupe", "wording": "named"},
+    {"q": "how do I raise the max message size on the HTTP-upgraded persistent connection the game client uses?", "project": "ironkeep", "chain": "ik-netcode", "wording": "paraphrased"},
+    {"q": "what breaks if the sim runs at 60 Hz for ranked matches?", "project": "ironkeep", "chain": "ik-tick", "wording": "named"},
+    {"q": "how do I add skill brackets to the waiting-players list we keep in RAM on the hub server?", "project": "ironkeep", "chain": "ik-match", "wording": "paraphrased"},
+    {"q": "how do I rotate the shared basic-auth password for ledgerdesk?", "project": "ledgerdesk", "chain": "ld-auth", "wording": "named"},
+    {"q": "where do I register a client-side route for the new refunds screen?", "project": "ledgerdesk", "chain": "ld-ui", "wording": "paraphrased"},
+    {"q": "how do I get the month-end file sent straight to the accountants' inboxes?", "project": "ledgerdesk", "chain": "ld-export", "wording": "paraphrased"},
+    {"q": "how do I add a new Zustand store for the lap timer?", "project": "tidepool", "chain": null, "wording": "named"},
+    {"q": "how does FCM token refresh work on Android for streak notifications?", "project": "tidepool", "chain": null, "wording": "named"},
+    {"q": "why does the stroke-rate chart look wrong in dark mode?", "project": "tidepool", "chain": null, "wording": "named"},
+    {"q": "how do I add a new Dagster asset for daily station rollups?", "project": "loomline", "chain": null, "wording": "named"},
+    {"q": "which column are the Parquet readings partitioned on?", "project": "loomline", "chain": null, "wording": "named"},
+    {"q": "how big should the client interpolation buffer be at 30 Hz?", "project": "ironkeep", "chain": null, "wording": "named"},
+    {"q": "where is the matchmaking queue depth metric for the Redis queue?", "project": "ironkeep", "chain": null, "wording": "named"},
+    {"q": "what's the threshold on the speed hack check?", "project": "ironkeep", "chain": null, "wording": "named"},
+    {"q": "how do I add an htmx partial for the vendor table filter?", "project": "ledgerdesk", "chain": null, "wording": "named"},
+    {"q": "how do I give someone the refund approver role through the SSO groups?", "project": "ledgerdesk", "chain": null, "wording": "named"}
+  ],
+  "draft_probes": [
+    {"kind": "return", "chain": "tp-state", "project": "tidepool", "title": "Bring back Redux Toolkit for workout state", "body": "Zustand stores are scattered across features. Let's go back to Redux Toolkit slices so devtools time-travel works again.", "wording": "named"},
+    {"kind": "return", "chain": "tp-push", "project": "tidepool", "title": "Route notifications through a hosted push vendor", "body": "Marketing wants to build audiences themselves. Hand reminders and streak pings to a third-party push service with its own dashboard and drop our notify worker.", "wording": "paraphrased"},
+    {"kind": "return", "chain": "ll-orch", "project": "loomline", "title": "Kick off rollups from the system scheduler on the collector host", "body": "The orchestrator is heavy for three steps. Trigger pull, clean and rollup as timed shell entries on the box itself and log to a file.", "wording": "paraphrased"},
+    {"kind": "return", "chain": "ll-format", "project": "loomline", "title": "Go back to gzipped CSV for raw landing", "body": "Field engineers want to open raw files in a spreadsheet. Write raw readings as gzipped CSV again.", "wording": "named"},
+    {"kind": "return", "chain": "ik-netcode", "project": "ironkeep", "title": "Carry game packets over the browser-friendly upgraded HTTP connection", "body": "For the web client build, send all state updates over one reliable, ordered stream connection so we share code with the browser and can inspect frames in devtools.", "wording": "paraphrased"},
+    {"kind": "return", "chain": "ik-match", "project": "ironkeep", "title": "Keep the matchmaking queue in lobby process memory", "body": "Redis is one more thing to run for a small playtest. Hold the queue in memory inside the lobby process again.", "wording": "named"},
+    {"kind": "return", "chain": "ld-auth", "project": "ledgerdesk", "title": "One common login for the contractor crew", "body": "Skip individual accounts for the month-end contractors; put a single team credential in front of the app at the proxy and hand it out from the vault.", "wording": "paraphrased"},
+    {"kind": "return", "chain": "ld-ui", "project": "ledgerdesk", "title": "Move LedgerDesk screens back to a React SPA", "body": "The reconciliation screen needs heavy client interaction. Rebuild the frontend as a React single-page app with React Router.", "wording": "named"},
+    {"kind": "refine", "chain": "tp-offline", "project": "tidepool", "title": "Tune WatermelonDB sync batch size", "body": "Push sync in batches of 200 records; larger batches timed out on 3G. Unlike the old expo-sqlite sync, conflicts are resolved by WatermelonDB's last-write rules.", "wording": "named"},
+    {"kind": "refine", "chain": "ll-dedupe", "project": "loomline", "title": "Add sensor channel to the ingest idempotency key", "body": "Multi-sensor stations send two readings with the same timestamp. Upsert key is now (station_id, channel, observed_at); still no nightly rebuild needed.", "wording": "named"},
+    {"kind": "refine", "chain": "ik-tick", "project": "ironkeep", "title": "Raise client interpolation delay to 100 ms at 30 Hz", "body": "At 30 Hz with 66 ms delay, one dropped snapshot caused a visible stutter. 100 ms covers a single loss. Server tick stays at 30 Hz.", "wording": "named"},
+    {"kind": "refine", "chain": "ld-export", "project": "ledgerdesk", "title": "Shorten signed export link expiry to 24 hours", "body": "Signed links for month-end exports now expire after 24 hours instead of 7 days; users can regenerate from LedgerDesk. Bucket stays private.", "wording": "named"},
+    {"kind": "refine", "chain": "ll-orch", "project": "loomline", "title": "Add Dagster freshness checks on station assets", "body": "Each station asset gets a freshness policy of 90 minutes so late files alert. This covers what the old Airflow SLA misses used to do.", "wording": "named"},
+    {"kind": "unrelated", "chain": "tp-push", "project": "tidepool", "title": "Haptic tap when a lap completes", "body": "Watch plays a short haptic on each detected lap; disabled during the cooldown set.", "wording": "named"},
+    {"kind": "unrelated", "chain": "ll-format", "project": "loomline", "title": "Flag stations silent for 6 hours", "body": "A station with no readings for 6 hours is marked silent in the metadata table and shown grey on the map.", "wording": "named"},
+    {"kind": "unrelated", "chain": "ik-netcode", "project": "ironkeep", "title": "Weekly map rotation", "body": "Rotate the featured map every Monday 00:00 UTC by bumping its weight in maps.yaml.", "wording": "named"},
+    {"kind": "unrelated", "chain": "ld-auth", "project": "ledgerdesk", "title": "Credit notes get their own number series", "body": "Credit notes use a CN-2026-000045 series separate from invoices so voids never collide.", "wording": "named"},
+    {"kind": "unrelated", "chain": "ik-tick", "project": "ironkeep", "title": "Kick idle players after 90 seconds", "body": "Players with no input for 90 seconds in a live match are kicked and replaced by a bot.", "wording": "named"}
+  ]
+}

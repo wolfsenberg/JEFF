@@ -79,7 +79,7 @@ def jaccard(a: set[str], b: set[str]) -> float:
     return len(a & b) / len(a | b) if a and b else 0.0
 
 
-def returns_to(draft: Note, notes: list[Note], lineage: Lineage) -> list[dict]:
+def returns_to(draft: Note, notes: list[Note], lineage: Lineage, enc=None, con=None) -> list[dict]:
     """Superseded memories that this draft looks like a return to. A draft closer to the current decision than to
     the old one is a refinement, not a return, and is not flagged."""
     dt, db = words(draft.title), words(f"{draft.title} {draft.body}")
@@ -100,6 +100,14 @@ def returns_to(draft: Note, notes: list[Note], lineage: Lineage) -> list[dict]:
         if jaccard(db, words(f"{head.title} {head.body}")) >= max(t_sim, b_sim):
             continue  # closer to what you decided later: a refinement
         found.append({"old": old, "head": head, "score": round(max(t_sim, b_sim, 0.3 if names_old else 0.0), 2)})
+    if enc is not None:
+        import sqlite3
+
+        flagged = {f["old"].id for f in found}
+        pairs = [(o, h) for o, h in replaced_pairs(notes, lineage, [draft.scope]) if o.id not in flagged]
+        for o, h, sim in meaning_matches(enc, con or sqlite3.connect(":memory:"), f"{draft.title}. {draft.body}",
+                                         pairs, query=False):
+            found.append({"old": o, "head": h, "score": round(sim, 2), "by": "meaning"})
     found.sort(key=lambda f: -f["score"])
     return found[:2]
 
@@ -126,3 +134,52 @@ def describe_change(old: Note, new: Note, width: int = 140) -> str:
     reason = reason if len(reason) <= width else reason[: width - 1] + "…"
     return (f"\"{old.title}\" was replaced on {new.created[:10]} by \"{new.title}\" [{new.id}]"
             + (f" because: {reason}" if reason else ""))
+
+
+# ---------------- meaning (optional: needs the `semantic` extra and model) ----------------
+# A paraphrase such as "a single-file embedded database" shares no word with "SQLite", so the word rules above miss
+# it. With the local embedding model, an old option is also flagged when the text is close to it in meaning
+# (cosine >= SEM_MIN) and closer to it than to the decision that replaced it (by SEM_MARGIN). This only adds
+# warnings to the word rules. Both numbers were chosen on the lineage_v1-v3 sets only, then frozen before the
+# independent lineage_v4 set was run once; see evaluations/reports/.
+SEM_MIN = 0.8
+SEM_MARGIN = 0.0  # still requires the text to be closer to the old option than to the current one
+
+
+def meaning_settings() -> tuple[float, float]:
+    """(SEM_MIN, SEM_MARGIN); JEFF_LINEAGE_MEANING="min,margin" overrides them for benchmark tuning only."""
+    import os
+
+    raw = os.environ.get("JEFF_LINEAGE_MEANING")
+    if raw:
+        a, b = raw.split(",")
+        return float(a), float(b)
+    return SEM_MIN, SEM_MARGIN
+
+
+def meaning_matches(enc, con, text: str, pairs: list[tuple[Note, Note]], query: bool) -> list[tuple[Note, Note, float]]:
+    """(old, head, similarity) for the old options this text means, closest first. `query` marks a question
+    (embedded as a search query) rather than a memory draft."""
+    from . import semantic
+
+    if enc is None or not pairs:
+        return []
+    lo, margin = meaning_settings()
+    olds, heads = [o for o, _ in pairs], [h for _, h in pairs]
+    mat = semantic.vectors(con, enc, olds + heads)
+    v = enc.encode([text], query=query)[0]
+    s_old, s_head = mat[: len(olds)] @ v, mat[len(olds):] @ v
+    out = [(o, h, float(a)) for o, h, a, b in zip(olds, heads, s_old, s_head) if a >= lo and a - b >= margin]
+    return sorted(out, key=lambda x: -x[2])
+
+
+def replaced_pairs(notes: list[Note], lineage: Lineage, scopes: list[str] | None) -> list[tuple[Note, Note]]:
+    """(old option, current decision) for every superseded memory whose chain still has an active head."""
+    out = []
+    for old in notes:
+        if old.status != "superseded" or (scopes is not None and old.scope not in scopes):
+            continue
+        head = lineage.head(old)
+        if head.id != old.id and head.status == "active":
+            out.append((old, head))
+    return out

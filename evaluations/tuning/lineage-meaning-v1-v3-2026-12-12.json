@@ -1,0 +1,135 @@
+{
+ "about": "Dev tuning of the lineage meaning settings on lineage_v1-v3 (already seen). Rule fixed before looking: largest gain in change-named + returns-caught that adds no false alarm over words only. Chosen: min 0.8, margin 0.0. lineage_v4 was not opened until after this choice.",
+ "words_only": {
+  "change named": 0.767,
+  "recall false alarms": 0.1,
+  "returns caught": 0.875,
+  "draft false alarms": 0.167
+ },
+ "chosen": {
+  "min": 0.8,
+  "margin": 0.0
+ },
+ "grid": [
+  {
+   "min": 0.6,
+   "margin": 0.0,
+   "change named": 0.905,
+   "recall false alarms": 0.9,
+   "returns caught": 0.792,
+   "draft false alarms": 0.533
+  },
+  {
+   "min": 0.6,
+   "margin": 0.03,
+   "change named": 0.837,
+   "recall false alarms": 0.667,
+   "returns caught": 0.917,
+   "draft false alarms": 0.467
+  },
+  {
+   "min": 0.6,
+   "margin": 0.06,
+   "change named": 0.837,
+   "recall false alarms": 0.367,
+   "returns caught": 0.917,
+   "draft false alarms": 0.233
+  },
+  {
+   "min": 0.65,
+   "margin": 0.0,
+   "change named": 0.905,
+   "recall false alarms": 0.733,
+   "returns caught": 0.875,
+   "draft false alarms": 0.467
+  },
+  {
+   "min": 0.65,
+   "margin": 0.03,
+   "change named": 0.837,
+   "recall false alarms": 0.533,
+   "returns caught": 0.958,
+   "draft false alarms": 0.367
+  },
+  {
+   "min": 0.65,
+   "margin": 0.06,
+   "change named": 0.837,
+   "recall false alarms": 0.3,
+   "returns caught": 0.917,
+   "draft false alarms": 0.2
+  },
+  {
+   "min": 0.7,
+   "margin": 0.0,
+   "change named": 0.905,
+   "recall false alarms": 0.3,
+   "returns caught": 0.958,
+   "draft false alarms": 0.267
+  },
+  {
+   "min": 0.7,
+   "margin": 0.03,
+   "change named": 0.837,
+   "recall false alarms": 0.233,
+   "returns caught": 0.958,
+   "draft false alarms": 0.267
+  },
+  {
+   "min": 0.7,
+   "margin": 0.06,
+   "change named": 0.837,
+   "recall false alarms": 0.167,
+   "returns caught": 0.917,
+   "draft false alarms": 0.2
+  },
+  {
+   "min": 0.75,
+   "margin": 0.0,
+   "change named": 0.859,
+   "recall false alarms": 0.133,
+   "returns caught": 0.958,
+   "draft false alarms": 0.233
+  },
+  {
+   "min": 0.75,
+   "margin": 0.03,
+   "change named": 0.813,
+   "recall false alarms": 0.1,
+   "returns caught": 0.958,
+   "draft false alarms": 0.2
+  },
+  {
+   "min": 0.75,
+   "margin": 0.06,
+   "change named": 0.813,
+   "recall false alarms": 0.1,
+   "returns caught": 0.917,
+   "draft false alarms": 0.167
+  },
+  {
+   "min": 0.8,
+   "margin": 0.0,
+   "change named": 0.835,
+   "recall false alarms": 0.1,
+   "returns caught": 0.958,
+   "draft false alarms": 0.167
+  },
+  {
+   "min": 0.8,
+   "margin": 0.03,
+   "change named": 0.813,
+   "recall false alarms": 0.1,
+   "returns caught": 0.958,
+   "draft false alarms": 0.167
+  },
+  {
+   "min": 0.8,
+   "margin": 0.06,
+   "change named": 0.813,
+   "recall false alarms": 0.1,
+   "returns caught": 0.917,
+   "draft false alarms": 0.167
+  }
+ ]
+}

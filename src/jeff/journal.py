@@ -143,6 +143,10 @@ class Journal:
         from .lineage import Lineage, returns_to
 
         lineage = Lineage(existing)
+        from . import semantic
+
+        enc = semantic.for_lineage(self.cfg.home) if any(n.status == "superseded" for n in existing) else None
+        sem_con = semantic.cache_connection(self.cfg.index_db) if enc is not None else None
         created = N.utcnow()
         seen: dict[str, int] = {}
 
@@ -181,13 +185,15 @@ class Journal:
                     f"(possible update or contradiction; both kept). To replace it, add supersedes: {same.id}"
                 )
             if old is None:
-                for r in returns_to(draft, existing, lineage):
+                for r in returns_to(draft, existing, lineage, enc, sem_con):
                     o, h = r["old"], r["head"]
                     plan.warnings.append(
                         f"note {i}: looks like a return to \"{o.title}\", which you replaced on {h.created[:10]} "
                         f"with \"{h.title}\" [{h.id}]. If you are changing your mind again, add supersedes: {h.id}"
                     )
             plan.accepted.append(draft)
+        if sem_con is not None:
+            sem_con.close()  # an open handle would lock the index file on Windows
         if partial:
             plan.warnings.append("context was partial (earlier conversation was compacted or truncated)")
         return plan

@@ -90,6 +90,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         checks.append(("notes parse", not j.bad_files, ", ".join(j.bad_files) or "all ok"))
         rem = gitops.remotes(cfg.journal)
         checks.append(("remote", True, ", ".join(rem) if rem else "none (local only)"))
+    checks.append(("meaning", True, semantic_state(cfg)))  # optional: never fails the check
     ok = all(c[1] for c in checks)
     emit(args, {"ok": ok, "checks": [{"name": n, "ok": o, "detail": d} for n, o, d in checks]},
          "\n".join(f"{'OK ' if o else 'XX '} {n:<12} {d}" for n, o, d in checks)
@@ -126,6 +127,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         "unreadable_notes": j.bad_files,
         "search": f"default engine: {ENGINE_LABEL[DEFAULT_ENGINE]}",
         "fly_brain": "not built (run: jeff brain download, then jeff brain build)",
+        "meaning_search": semantic_state(cfg),
     }
     circuit, _ = load_brain(cfg)
     if circuit is not None:
@@ -145,6 +147,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         f"Sync:      {sync}",
         f"Search:    {data['search']}",
         f"Fly brain: {data['fly_brain']}",
+        f"Meaning:   {data['meaning_search']}",
     ] + ([f"Warning:   uncommitted files: {', '.join(data['uncommitted_files'])}"] if data["uncommitted_files"] else [])
       + ([f"Warning:   unreadable notes: {', '.join(j.bad_files)}"] if j.bad_files else []))
     emit(args, data, text)
@@ -264,9 +267,45 @@ def cmd_log(args: argparse.Namespace) -> int:
     return 0
 
 
-ENGINES = ("fts", "fly", "hybrid")
+ENGINES = ("fts", "semantic", "blend", "fly", "hybrid")
 DEFAULT_ENGINE = "fts"
-ENGINE_LABEL = {"fts": "keyword", "fly": "fly mushroom body", "hybrid": "keyword + fly mushroom body"}
+ENGINE_LABEL = {"fts": "keyword", "semantic": "meaning (local embeddings)", "blend": "keyword + meaning",
+                "fly": "fly mushroom body", "hybrid": "keyword + fly mushroom body"}
+
+
+def semantic_state(cfg: config.Config) -> str:
+    from . import semantic
+
+    if not semantic.available():
+        return "off (optional: pip install 'jeff[semantic]', then jeff semantic download)"
+    if not semantic.installed(cfg.home):
+        return "off (run: jeff semantic download, ~67 MB)"
+    return f"ready: {semantic.MODEL['name']} on this machine · use --engine semantic or blend"
+
+
+def cmd_semantic(args: argparse.Namespace) -> int:
+    from . import semantic
+
+    cfg = config.load()
+    m = semantic.MODEL
+    if args.action == "download":
+        if not semantic.available():
+            raise JeffError("SEMANTIC_UNAVAILABLE", "install the extra first: pip install 'jeff[semantic]'")
+        say(f"[JEFF] Fetching {m['name']} ({m['license']}) from {m['repo']} @ {m['commit'][:7]}, checked by SHA-256.")
+        semantic.download(cfg.home, log=say)
+    checks = semantic.verify(cfg.home) if semantic.installed(cfg.home) else {}
+    data = {"model": {k: m[k] for k in ("name", "repo", "commit", "license", "cite")},
+            "folder": str(semantic.model_dir(cfg.home)), "libraries": semantic.available(),
+            "installed": bool(checks) and all(checks.values()), "files_verified": checks,
+            "thresholds": semantic.THRESHOLDS, "state": semantic_state(cfg)}
+    emit(args, data, "\n".join([
+        f"[JEFF] Meaning search · {data['state']}",
+        f"Model:      {m['name']} · {m['repo']} @ {m['commit'][:7]} · {m['license']}",
+        f"Folder:     {data['folder']}",
+        f"Verified:   {', '.join(f'{k} ' + ('ok' if v else 'BAD') for k, v in checks.items()) or 'not downloaded'}",
+        "Runs locally on the CPU; memories never leave this machine. Embeddings are a disposable cache.",
+    ]))
+    return 0 if data["installed"] or args.action == "info" else 1
 
 
 def load_brain(cfg: config.Config):
@@ -290,8 +329,17 @@ def cmd_recall(args: argparse.Namespace) -> int:
     scopes = None if args.all_projects else (["global"] + ([f"project:{project}"] if project else []))
     engine = args.engine or DEFAULT_ENGINE
     fallback = None
-    circuit = params = None
-    if engine != "fts":
+    circuit = params = enc = None
+    if engine in ("semantic", "blend"):
+        from . import semantic
+
+        enc = semantic.load(cfg.home)
+        if enc is None:
+            if args.engine:
+                raise JeffError("SEMANTIC_UNAVAILABLE",
+                                "meaning search not set up. Run: jeff semantic download")
+            engine, fallback = "fts", "meaning search not set up; used keyword search"
+    elif engine != "fts":
         circuit, params = load_brain(cfg)
         if circuit is None:
             if args.engine:
@@ -303,6 +351,13 @@ def cmd_recall(args: argparse.Namespace) -> int:
     try:
         if engine == "fts":
             hits = search.search(con, args.query, scopes, args.limit)
+        elif engine in ("semantic", "blend"):
+            from .semantic import THRESHOLDS, semantic_search
+
+            sem = semantic_search(con, enc, notes, cfg.journal, args.query, scopes,
+                                  args.limit if engine == "semantic" else 20, threshold=THRESHOLDS[engine])
+            hits = sem if engine == "semantic" else search.fuse(search.search(con, args.query, scopes, 20), sem,
+                                                                limit=args.limit)
         elif engine == "fly":
             hits = search.fly_search(con, circuit, params, notes, cfg.journal, args.query, scopes, args.limit)
         else:
@@ -317,7 +372,11 @@ def cmd_recall(args: argparse.Namespace) -> int:
             values = learned_values(cfg, con, notes)
             if values:
                 hits, learned = rerank(hits, values), True
-        changed = changes_for(con, notes, args.query, scopes)
+        from . import semantic
+
+        lineage_enc = (enc if enc is not None else semantic.for_lineage(cfg.home)) \
+            if any(n.status == "superseded" for n in notes) else None
+        changed = changes_for(con, notes, args.query, scopes, lineage_enc)
     finally:
         con.close()
     scope_txt = "all projects" if scopes is None else " + ".join(scopes)
@@ -345,12 +404,13 @@ def cmd_recall(args: argparse.Namespace) -> int:
     return 0
 
 
-def changes_for(con, notes: list, query: str, scopes: list[str] | None) -> list[dict]:
-    """Options the owner already moved away from that match this question, with what replaced them and why."""
+def changes_for(con, notes: list, query: str, scopes: list[str] | None, enc=None) -> list[dict]:
+    """Options the owner already moved away from that match this question, with what replaced them and why.
+    With an encoder (meaning search set up), questions that describe an old option without naming it count too."""
     from .lineage import Lineage, describe_change, left_behind, vocabulary
 
     old_hits = search.search(con, query, scopes, 5, statuses=("superseded",))
-    if not old_hits:
+    if not old_hits and enc is None:
         return []
     lin = Lineage(notes)
     known = vocabulary(notes, scopes)
@@ -369,6 +429,16 @@ def changes_for(con, notes: list, query: str, scopes: list[str] | None) -> list[
         heads.add(head.id)
         out.append({"replaced": old.id, "current": head.id, "since": head.created[:10],
                     "text": describe_change(old, head)})
+    if enc is not None:
+        from .lineage import meaning_matches, replaced_pairs
+
+        pairs = [(o, h) for o, h in replaced_pairs(notes, lin, scopes) if h.id not in heads]
+        for old, head, _ in meaning_matches(enc, con, query, pairs, query=True):
+            if head.id in heads or sum(1 for c in out if c.get("by")) >= 2:
+                continue
+            heads.add(head.id)
+            out.append({"replaced": old.id, "current": head.id, "since": head.created[:10],
+                        "text": describe_change(old, head), "by": "meaning"})
     return out
 
 
@@ -561,10 +631,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--limit", type=int, default=5)
     sp.add_argument("--all-projects", action="store_true", help="search every project (explicit opt-in)")
     sp.add_argument("--engine", choices=ENGINES,
-                    help=f"fts = keyword, fly = mushroom body, hybrid = both (default {DEFAULT_ENGINE})")
+                    help="fts = keyword, semantic = meaning (local embeddings), blend = keyword + meaning, "
+                         f"fly = mushroom body, hybrid = keyword + fly (default {DEFAULT_ENGINE})")
     sp.add_argument("--no-learning", action="store_true", help="ignore feedback-based re-ranking")
     sp = add("brain", cmd_brain, "Fly brain: download data, build the mushroom body, show what it is.")
     sp.add_argument("action", choices=("info", "download", "build"), nargs="?", default="info")
+    sp = add("semantic", cmd_semantic, "Meaning search: show the local embedding model, or download it.")
+    sp.add_argument("action", choices=("info", "download"), nargs="?", default="info")
     sp = add("lab", cmd_lab, "Benchmark fly search vs shuffled wiring vs keyword search.", json_flag=False)
     sp.add_argument("--cases", help="case set JSON (default: evaluations/cases/recall_v1.json)")
     sp.add_argument("--out", help="report folder (default: <JEFF_HOME>/lab)")

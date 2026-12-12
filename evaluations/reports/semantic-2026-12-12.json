@@ -1,0 +1,162 @@
+{
+ "date": "2026-12-12",
+ "model": {
+  "name": "bge-small-en-v1.5-int8",
+  "repo": "Qdrant/bge-small-en-v1.5-onnx-Q",
+  "commit": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+  "license": "MIT",
+  "cite": "Xiao et al., C-Pack: Packaged Resources To Advance General Chinese Embedding (BGE), 2023"
+ },
+ "thresholds": {
+  "semantic": 0.6,
+  "blend": 0.7
+ },
+ "lab_case_set": "recall_v1",
+ "lab": {
+  "dev/keyword": {
+   "queries": 24,
+   "recall@5": 1.0,
+   "mrr@5": 1.0,
+   "abstain_correct": 0.667,
+   "false_abstain": 0,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 1.0,
+    "global": 1.0,
+    "morph": 1.0
+   },
+   "p50_ms": 8.26,
+   "p95_ms": 28.45
+  },
+  "dev/semantic": {
+   "queries": 24,
+   "recall@5": 0.952,
+   "mrr@5": 0.921,
+   "abstain_correct": 1.0,
+   "false_abstain": 0,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 0.93,
+    "global": 1.0,
+    "morph": 1.0
+   },
+   "p50_ms": 244.02,
+   "p95_ms": 952.77
+  },
+  "dev/blend": {
+   "queries": 24,
+   "recall@5": 1.0,
+   "mrr@5": 0.976,
+   "abstain_correct": 0.667,
+   "false_abstain": 0,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 1.0,
+    "global": 1.0,
+    "morph": 1.0
+   },
+   "p50_ms": 177.27,
+   "p95_ms": 344.24
+  },
+  "test/keyword": {
+   "queries": 25,
+   "recall@5": 1.0,
+   "mrr@5": 0.976,
+   "abstain_correct": 0.75,
+   "false_abstain": 0,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 1.0,
+    "global": 1.0,
+    "morph": 1.0,
+    "paraphrase": 1.0,
+    "partial": 1.0
+   },
+   "p50_ms": 6.64,
+   "p95_ms": 16.66
+  },
+  "test/semantic": {
+   "queries": 25,
+   "recall@5": 1.0,
+   "mrr@5": 0.875,
+   "abstain_correct": 1.0,
+   "false_abstain": 0,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 1.0,
+    "global": 1.0,
+    "morph": 1.0,
+    "paraphrase": 1.0,
+    "partial": 1.0
+   },
+   "p50_ms": 152.41,
+   "p95_ms": 576.78
+  },
+  "test/blend": {
+   "queries": 25,
+   "recall@5": 1.0,
+   "mrr@5": 0.964,
+   "abstain_correct": 0.75,
+   "false_abstain": 0,
+   "scope_leaks": 0,
+   "recall_by_kind": {
+    "exact": 1.0,
+    "global": 1.0,
+    "morph": 1.0,
+    "paraphrase": 1.0,
+    "partial": 1.0
+   },
+   "p50_ms": 111.03,
+   "p95_ms": 314.7
+  }
+ },
+ "locomo": {
+  "keyword": {
+   "questions": 1535,
+   "recall@5": 0.615,
+   "recall@10": 0.69,
+   "all_evidence@10": 0.568,
+   "mrr@10": 0.468,
+   "empty_answers": 0,
+   "recall@10_by_category": {
+    "multi-hop": 0.592,
+    "temporal": 0.741,
+    "open-domain": 0.402,
+    "single-hop": 0.735
+   },
+   "p50_ms": 7.91
+  },
+  "semantic": {
+   "questions": 1535,
+   "recall@5": 0.559,
+   "recall@10": 0.654,
+   "all_evidence@10": 0.524,
+   "mrr@10": 0.408,
+   "empty_answers": 0,
+   "recall@10_by_category": {
+    "multi-hop": 0.681,
+    "temporal": 0.688,
+    "open-domain": 0.489,
+    "single-hop": 0.65
+   },
+   "p50_ms": 54.19
+  },
+  "blend": {
+   "questions": 1535,
+   "recall@5": 0.642,
+   "recall@10": 0.762,
+   "all_evidence@10": 0.623,
+   "mrr@10": 0.488,
+   "empty_answers": 0,
+   "recall@10_by_category": {
+    "multi-hop": 0.738,
+    "temporal": 0.766,
+    "open-domain": 0.478,
+    "single-hop": 0.799
+   },
+   "p50_ms": 53.55
+  }
+ },
+ "locomo_chance_recall@10": 0.026,
+ "minutes": 37.3
+}
