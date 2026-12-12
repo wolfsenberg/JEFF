@@ -8,6 +8,7 @@ allowed-tools: Bash(jeff *)
 
 Question: $ARGUMENTS
 (If the line above shows a literal `$ARGUMENTS` placeholder or is empty, the question is the user's message that invoked this skill.)
+If there is no question at all (the user typed only `/jeff-recall`), run `jeff sniff` instead and show what JEFF remembers about the current project; if it remembers nothing, say so and suggest `/jeff-log`.
 
 These steps are the same in every agent (Claude Code, Codex, others), so the same question gets the same answer everywhere.
 
