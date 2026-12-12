@@ -217,15 +217,14 @@ jeff lab                                # re-run the benchmark (a few minutes)
 
 ## Commands
 
+In Claude Code, invoke skills as `/jeff-log`; in Codex, use `$jeff-log`. The skill names below use the slash form. In a terminal, use the corresponding `jeff <verb>` command.
+
 | Command | CLI | What it does | Status |
 | --- | --- | --- | --- |
 | `/jeff-log` | `jeff log --file note.json` or `--type --title --body [--supersedes ID]`, then `--apply` | Preview, then save and commit approved memories; replace outdated ones | Working |
 | `/jeff-recall` | `jeff recall "query" [--engine fts\|fly\|hybrid]` | Search this project and global memories | Working (fly: experimental) |
 | `/jeff-status` | `jeff status` | Memory counts, git streak, sync state, brain status | Working |
-| | `jeff brain [info\|download\|build]` | Fetch FlyWire data and build the mushroom body | Working |
-| | `jeff lab` | Real wiring vs shuffled wiring vs keyword search benchmark | Working |
-| | `jeff init`, `doctor`, `list`, `get`, `install-skills`, `install-hook [--codex]` | Setup, inspection, session-start hook | Working |
-| | `jeff mcp` | MCP server for any MCP client (stdio) | Working |
+| `/jeff-evolve` | `jeff evolve [--adopt]` | Evolve fly-search settings; compare with equal-budget random search and shuffled wiring; optionally adopt the result | Working (experimental) |
 | `/jeff-sniff` | `jeff sniff [--hook]` | Open tasks, latest and related memories for the project you are in | Working |
 | `/jeff-rate` | `jeff rate <id> good\|bad\|wrong [--reason ...]` | Feedback that trains the fly's output synapses; `wrong` also marks the memory disputed | Working |
 | `/jeff-forget` | `jeff forget <id> [--yes]` | Remove a memory after a preview; git history keeps it | Working |
@@ -233,7 +232,25 @@ jeff lab                                # re-run the benchmark (a few minutes)
 | `/jeff-rewind` | `jeff rewind "topic" --date YYYY-MM-DD` | What you believed about a topic on an earlier date | Working |
 | `/jeff-dream` | `jeff dream` | Read-only report: near-duplicates, conflicting decisions, stale tasks | Working |
 | `/jeff-sync` | `jeff sync [--set-remote URL] [--apply]` | Preview, then push journal commits to your private remote (never forces) | Working |
-| `/jeff-scan`, `/jeff-fly` | `jeff scan`, `jeff fly` | Brain-scan image and virtual-fly recall video | Planned |
+
+Additional terminal commands:
+
+| CLI | What it does |
+| --- | --- |
+| `jeff init [--journal PATH]` | Initialize a journal and configuration |
+| `jeff doctor` | Check Python, git, SQLite FTS5 and the journal |
+| `jeff list [--type TYPE] [--limit N]` | List recent memories |
+| `jeff get <id>` | Read one memory |
+| `jeff install-skills --codex` | Install skills for Claude Code and Codex |
+| `jeff install-hook [--codex] [--apply]` | Preview or install a session-start hook; add `--remove --apply` to remove it |
+| `jeff mcp` | Start the MCP server over stdio |
+| `jeff brain [info\|download\|build]` | Inspect the fly circuit, fetch pinned FlyWire data or build the mushroom body |
+| `jeff lab` | Benchmark fly search against keyword search and shuffled wiring |
+| `jeff bench lineage` | Measure decision-history recall and warnings about returning to old options |
+| `jeff bench locomo` | Evaluate evidence retrieval on the public LoCoMo benchmark |
+| `jeff bench tokens` | Estimate the context cost of hooks, recall, skills and MCP tools |
+
+Use `jeff --help` to list terminal commands, or `jeff <command> --help` for options. `/jeff-scan` and `/jeff-fly` (brain-scan images and virtual-fly recall videos) are planned and are not available yet.
 
 ## The fly brain
 
