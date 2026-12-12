@@ -33,8 +33,9 @@ JEFF (Just an Evolving Fruit Fly) keeps only what you choose to keep: decisions,
 - **Session start:** `jeff install-hook` (preview first) makes every Claude Code session open with the project's open tasks, latest memories and your preferences. `jeff sniff` shows the same on demand.
 - **Secret guard:** Rejects notes that look like they contain keys, tokens, private keys, passwords or credential URLs, without printing or saving the content.
 - **Scoped recall:** `/jeff-recall` searches the current project plus your global memories with SQLite FTS5 and abstains when nothing matches. Other projects stay hidden unless you explicitly pass `--all-projects`. Results are presented as evidence, never as instructions.
+- **Meaning search (optional):** `jeff semantic download` fetches a small local embedding model (bge-small-en-v1.5, 67 MB, MIT, pinned and checksummed). `jeff recall --engine blend` then combines keywords with meaning, and the "changed your mind" checks also catch an old option you describe without naming it. Runs on your CPU; nothing leaves your machine. See [Meaning search](#meaning-search-optional).
 - **Fly brain (experimental):** It learns from `jeff rate` within its life and evolves across generations with `jeff evolve`. `jeff brain download` fetches pinned, checksummed FlyWire v783 data; `jeff brain build` extracts the mushroom body; `jeff recall --engine fly` searches memories by Kenyon-cell fingerprint. `jeff lab` benchmarks it against keyword search and against degree-preserving shuffled wiring. See [The fly brain](#the-fly-brain) for measured results.
-- **Local-first:** No server, no API key, no paid service. The core needs only the Python standard library and git; the optional `brain` extra adds pyarrow to read the connectome once. Push is never automatic.
+- **Local-first:** No server, no API key, no paid service. The core needs only the Python standard library and git; the optional `brain` extra adds pyarrow to read the connectome once, and the optional `semantic` extra adds onnxruntime, tokenizers and numpy for meaning search. Push is never automatic.
 
 ## Decision lineage
 
@@ -74,6 +75,54 @@ What this says:
 - **The save guard is useful but noisy.** It caught 6 of 8 returns, but also warned on 3 of 10 harmless memories. It only warns in the preview and never blocks a save; making it quieter is next.
 - **My own cases flattered the design.** The first independent set exposed a 60 % false-alarm rate; the rule was changed to count only words you no longer use in any current memory, and a fresh independent set was written to measure the result. Every run is kept in [evaluations/reports](evaluations/reports/).
 - Plain keyword recall already shows the current decision most of the time; what lineage adds is saying *that* it changed and *why*, which is what stops an agent from proposing the old option again.
+
+## Meaning search (optional)
+
+Keyword search cannot know that "a single-file embedded database" means SQLite. An optional local embedding model
+can:
+
+```sh
+uv tool install --editable ".[semantic]"   # adds onnxruntime, tokenizers, numpy
+jeff semantic download                     # 67 MB from a pinned commit, SHA-256 verified
+jeff recall "which flat-file database did we pick?" --engine blend
+```
+
+The model is [bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5) (Xiao et al., 2023), in the INT8 ONNX
+export by Qdrant (MIT). It runs on the CPU. Each memory is embedded once and cached in the disposable index, never in
+the journal. Once the model is downloaded, the "changed your mind" checks use it automatically. They only ever add a
+warning; set `JEFF_NO_SEMANTIC=1` to turn them off.
+
+**Measured** with `jeff bench semantic` ([report](evaluations/reports/semantic-2026-12-12.md)) and
+`jeff bench lineage` ([report](evaluations/reports/lineage_v4-2026-12-12.md)). Thresholds were chosen on development
+data only:
+
+| | Keyword | Meaning alone | **Blend** |
+| --- | --- | --- | --- |
+| LoCoMo recall@10 (1,535 questions, nothing tuned) | 0.69 | 0.65 | **0.76** |
+| LoCoMo all evidence found in top 10 | 0.57 | 0.52 | **0.62** |
+| `jeff lab` held-out recall@5 / MRR@5 | 1.0 / 0.98 | 1.0 / 0.88 | 1.0 / 0.96 |
+
+| Decision lineage, independent held-out set (v4) | Words only | Words + meaning |
+| --- | --- | --- |
+| Revisit question: change named, with the reason | 0.64 | **0.71** |
+| Return to an old option caught when saving | 0.50 | **0.63** |
+| False alarms (questions / saves) | 0.10 / 0 | 0.10 / 0 |
+
+What this says:
+
+- **Blend is the better search on real conversations.** It finds more evidence than keywords (+7 points recall@10),
+  mostly on multi-hop and open-domain questions. Meaning alone is worse than keywords, so JEFF blends them rather
+  than replacing keyword search.
+- **The meaning-based lineage check helps a little, without adding false alarms.** On the independent set it caught
+  one more revisit question (of 14) and one more returning memory (of 8). That gain is small and the set is small.
+  The settings (similarity ≥ 0.8, closer to the old option than to the current one) were chosen on lineage v1–v3,
+  where they added no false alarm ([tuning grid](evaluations/tuning/lineage-meaning-v1-v3-2026-12-12.json)), and
+  frozen before v4 was opened.
+- **It is not magic.** In a sanity check, "flat-file database" scored *closer* to a Postgres memory (0.66) than to the
+  SQLite one (0.61). Small embedding models still miss many paraphrases, and three of the eight returning memories in
+  v4 went unflagged.
+- Keyword search stays the default because it is instant and needs no download. With the model, a query typically
+  takes 5–15 ms more on a laptop CPU, but it can take far longer when the machine is busy (see the report).
 
 ## Example
 
@@ -222,7 +271,7 @@ In Claude Code, invoke skills as `/jeff-log`; in Codex, use `$jeff-log`. The ski
 | Command | CLI | What it does | Status |
 | --- | --- | --- | --- |
 | `/jeff-log` | `jeff log --file note.json` or `--type --title --body [--supersedes ID]`, then `--apply` | Preview, then save and commit approved memories; replace outdated ones | Working |
-| `/jeff-recall` | `jeff recall "query" [--engine fts\|fly\|hybrid]` | Search this project and global memories | Working (fly: experimental) |
+| `/jeff-recall` | `jeff recall "query" [--engine fts\|blend\|semantic\|fly\|hybrid]` | Search this project and global memories | Working (fly: experimental) |
 | `/jeff-status` | `jeff status` | Memory counts, git streak, sync state, brain status | Working |
 | `/jeff-evolve` | `jeff evolve [--adopt]` | Evolve fly-search settings; compare with equal-budget random search and shuffled wiring; optionally adopt the result | Working (experimental) |
 | `/jeff-sniff` | `jeff sniff [--hook]` | Open tasks, latest and related memories for the project you are in | Working |
@@ -245,9 +294,11 @@ Additional terminal commands:
 | `jeff install-hook [--codex] [--apply]` | Preview or install a session-start hook; add `--remove --apply` to remove it |
 | `jeff mcp` | Start the MCP server over stdio |
 | `jeff brain [info\|download\|build]` | Inspect the fly circuit, fetch pinned FlyWire data or build the mushroom body |
+| `jeff semantic [info\|download]` | Show or fetch the optional local embedding model for meaning search |
 | `jeff lab` | Benchmark fly search against keyword search and shuffled wiring |
 | `jeff bench lineage` | Measure decision-history recall and warnings about returning to old options |
 | `jeff bench locomo` | Evaluate evidence retrieval on the public LoCoMo benchmark |
+| `jeff bench semantic` | Compare keyword, meaning and blended search on the lab set and LoCoMo |
 | `jeff bench tokens` | Estimate the context cost of hooks, recall, skills and MCP tools |
 
 Use `jeff --help` to list terminal commands, or `jeff <command> --help` for options. `/jeff-scan` and `/jeff-fly` (brain-scan images and virtual-fly recall videos) are planned and are not available yet.

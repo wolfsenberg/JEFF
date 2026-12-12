@@ -76,8 +76,16 @@ wiring, and results are published whether the fly wins or loses.
 - [x] Recall names changes of mind; save preview warns on returns; session start lists recent changes; `/jeff-why`, `jeff_why` (MCP)
 - [x] `jeff bench lineage`; independent held-out cases (v3): change named 0.93, recall false alarms 0.10, returns caught 0.75, save false alarms 0.30
 - [ ] Quieter save guard (target: false alarms ≤ 0.10 on a fresh independent set)
-- [ ] Paraphrased returns ("flat-file database" for SQLite) need a semantic encoder; keyword words cannot see them
+- [x] Paraphrased returns: optional local embeddings (bge-small) add a meaning check; tuned on v1-v3, held-out v4: change named 0.64 → 0.71, returns caught 0.50 → 0.63, no added false alarms. Small gain; many paraphrases still missed
 - [ ] Agent-level test: does a real model, given JEFF's output, avoid proposing the replaced option?
+
+## Phase 3f: meaning search (optional `semantic` extra)
+
+- [x] `jeff semantic download`: bge-small-en-v1.5 INT8 ONNX (MIT), pinned commit, SHA-256; embeddings cached in the disposable index
+- [x] Engines `semantic` and `blend` (keyword + meaning, reciprocal rank fusion); thresholds chosen on the lab dev split only
+- [x] `jeff bench semantic`: LoCoMo R@10 keyword 0.69, meaning 0.65, blend 0.76; lab set already at ceiling for keywords
+- [ ] Decide whether blend becomes the default when the model is installed (needs a latency check on a quiet machine)
+- [ ] Paraphrase-heavy independent set for recall, to see where a larger model would pay off
 
 ## Phase 4: compass, forgetting, sleep
 
