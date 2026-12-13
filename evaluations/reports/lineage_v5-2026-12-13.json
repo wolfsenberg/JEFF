@@ -1,0 +1,87 @@
+{
+ "case_set": "lineage_v5",
+ "about": "Held-out cases written without access to JEFF's code or earlier cases; refinements and unrelated drafts deliberately share everyday words with old decisions.",
+ "date": "2026-12-13",
+ "minutes": 0.3,
+ "counts": {
+  "revisit questions": 14,
+  "control questions": 10,
+  "returning drafts": 8,
+  "other drafts": 16
+ },
+ "recall": {
+  "no memory": {
+   "current decision shown": 0.0,
+   "change named": 0.0,
+   "false alarms": 0.0
+  },
+  "keyword recall, before lineage": {
+   "current decision shown": 1.0,
+   "change named": 0.0,
+   "false alarms": 0.0
+  },
+  "JEFF with lineage": {
+   "current decision shown": 1.0,
+   "change named": 0.714,
+   "false alarms": 0.1
+  },
+  "JEFF with lineage + meaning": {
+   "current decision shown": 1.0,
+   "change named": 0.714,
+   "false alarms": 0.1
+  }
+ },
+ "drafts": {
+  "before lineage (same-title warning only)": {
+   "returns caught": 0.0,
+   "false alarms": 0.0
+  },
+  "JEFF with lineage": {
+   "returns caught": 0.625,
+   "false alarms": 0.0
+  },
+  "JEFF with lineage + meaning": {
+   "returns caught": 0.75,
+   "false alarms": 0.0
+  }
+ },
+ "by_wording": {
+  "JEFF with lineage": {
+   "change named (named)": 0.778,
+   "returns caught (named)": 0.8,
+   "change named (paraphrased)": 0.6,
+   "returns caught (paraphrased)": 0.333
+  },
+  "JEFF with lineage + meaning": {
+   "change named (named)": 0.778,
+   "returns caught (named)": 0.8,
+   "change named (paraphrased)": 0.6,
+   "returns caught (paraphrased)": 0.667
+  }
+ },
+ "meaning_settings": {
+  "min": 0.8,
+  "margin": 0.0
+ },
+ "misses": {
+  "recall": [],
+  "recall false alarms": [
+   "how often does the kiosk send a request for the menu JSON?"
+  ],
+  "drafts": [
+   "Switch alignment back to BWA-MEM",
+   "Keep sorted alignment files on the shared cluster disk",
+   "Refuse orders when the payment link is down"
+  ],
+  "draft false alarms": [],
+  "recall (meaning)": [],
+  "recall false alarms (meaning)": [
+   "how often does the kiosk send a request for the menu JSON?"
+  ],
+  "drafts (meaning)": [
+   "Switch alignment back to BWA-MEM",
+   "Keep sorted alignment files on the shared cluster disk"
+  ],
+  "draft false alarms (meaning)": []
+ }
+}

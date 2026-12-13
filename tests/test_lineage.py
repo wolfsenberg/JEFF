@@ -113,6 +113,15 @@ def test_log_preview_warns_before_returning_to_an_old_option(history):
     assert not any("return to" in w for w in deliberate["warnings"])
 
 
+def test_everyday_word_from_an_old_title_is_not_a_return(history):
+    """'run' is left behind from the SQLite note ("no server to run"), but a note about running tests is not a
+    return to SQLite: naming must come with topic overlap."""
+    a, b, c = history
+    other = run(["log", "--type", "lesson", "--title", "Run the Atlas test suite in parallel",
+                 "--body", "pytest -n auto halves the wait.", "--scope", "project"])
+    assert not any("return to" in w for w in other["warnings"])
+
+
 def test_session_start_lists_recent_changes_of_mind(history):
     a, b, c = history
     code, out, _ = mcp.run_cli(["sniff", "--hook"])

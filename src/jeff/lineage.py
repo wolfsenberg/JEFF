@@ -18,6 +18,11 @@ SUFFIXES = ("ations", "ation", "ings", "ing", "ed", "ies", "es", "s")
 FILLER = {"use", "uses", "used", "using"}
 TITLE_MATCH = 0.5  # share of title words in common to call a new memory a return to an old option
 BODY_MATCH = 0.35
+# A draft that names the old option must also be about the same thing. Naming alone fired on everyday words
+# ("store", "job", "run", "log", "built", "only") in 5 of 5 false alarms on lineage_v2-v3; every real return there
+# also shared this much with the old option. Rule set from v2-v3, then measured on the fresh lineage_v5.
+NAMED_TITLE = 0.33
+NAMED_BODY = 0.25
 
 
 class Lineage:
@@ -95,7 +100,8 @@ def returns_to(draft: Note, notes: list[Note], lineage: Lineage, enc=None, con=N
         # A draft is a full sentence and shares stray words with old reasons by chance, so here the left-behind
         # word must be part of the old option's name (its title), not only its body.
         names_old = bool(left_behind(f"{draft.title} {draft.body}", old, head, known) & words(old.title))
-        if t_sim < TITLE_MATCH and b_sim < BODY_MATCH and not names_old:
+        on_topic = t_sim >= NAMED_TITLE or b_sim >= NAMED_BODY
+        if t_sim < TITLE_MATCH and b_sim < BODY_MATCH and not (names_old and on_topic):
             continue
         if jaccard(db, words(f"{head.title} {head.body}")) >= max(t_sim, b_sim):
             continue  # closer to what you decided later: a refinement

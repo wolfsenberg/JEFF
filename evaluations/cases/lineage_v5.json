@@ -1,0 +1,278 @@
+{
+  "name": "lineage_v5",
+  "about": "Held-out cases written without access to JEFF's code or earlier cases; refinements and unrelated drafts deliberately share everyday words with old decisions.",
+  "chains": [
+    {
+      "key": "arm-ipc",
+      "project": "armctl",
+      "versions": [
+        {
+          "title": "Send joint commands over ROS topics",
+          "body": "Planner publishes JointTrajectory messages on /arm/joint_cmd and the servo node subscribes. Simple, debuggable with rostopic echo.",
+          "source": "claude-code"
+        },
+        {
+          "title": "Shared-memory ring buffer between planner and servo loop",
+          "body": "Replaced the ROS topic for joint commands with a lock-free shared-memory ring buffer. Topic delivery jittered 3-8 ms under load and the 1 kHz servo loop missed deadlines. ROS stays for telemetry and debugging only.",
+          "source": "codex"
+        }
+      ]
+    },
+    {
+      "key": "arm-estop",
+      "project": "armctl",
+      "versions": [
+        {
+          "title": "Software e-stop through a watchdog node",
+          "body": "A Python watchdog node listens for heartbeat from every controller node and calls the stop service if one goes silent for 200 ms.",
+          "source": "claude-code"
+        },
+        {
+          "title": "Hardware e-stop relay on the safety PLC",
+          "body": "E-stop now cuts motor power through a relay owned by the safety PLC. The watchdog node was too slow when the Python process itself hung. Software side only records the stop event and refuses to re-arm until the PLC reports reset.",
+          "source": "claude-code"
+        }
+      ]
+    },
+    {
+      "key": "arm-calib",
+      "project": "armctl",
+      "versions": [
+        {
+          "title": "Calibrate joints with the jig at every boot",
+          "body": "Operator mounts the aluminium jig and runs calibrate.py before each session to zero the joint encoders.",
+          "source": "codex"
+        },
+        {
+          "title": "Camera fiducial calibration at startup",
+          "body": "Dropped the jig. A wrist camera reads AprilTag fiducials on the base plate and computes joint offsets automatically. Jig took 10 minutes per boot and operators skipped it.",
+          "source": "codex"
+        },
+        {
+          "title": "Absolute encoders with offsets stored in EEPROM",
+          "body": "Switched to absolute encoders; per-joint offsets are written to EEPROM on the driver board once at assembly and checked against the homing switch at boot. Fiducial calibration failed in low light on the shop floor.",
+          "source": "claude-code"
+        }
+      ]
+    },
+    {
+      "key": "seq-orchestrator",
+      "project": "seqflow",
+      "versions": [
+        {
+          "title": "Run the pipeline from a Makefile",
+          "body": "Each stage (trim, align, call) is a make target with file dependencies. make -j8 on the analysis box.",
+          "source": "claude-code"
+        },
+        {
+          "title": "Snakemake workflow with cluster profile",
+          "body": "Moved the pipeline to Snakemake. The Makefile could not submit jobs to the SLURM cluster or resume cleanly after a node died mid-run. Using a cluster profile with per-rule resources.",
+          "source": "codex"
+        }
+      ]
+    },
+    {
+      "key": "seq-aligner",
+      "project": "seqflow",
+      "versions": [
+        {
+          "title": "Align reads with BWA-MEM",
+          "body": "BWA-MEM against GRCh38 with default seeds; index built once and shared read-only.",
+          "source": "codex"
+        },
+        {
+          "title": "Align reads with minimap2",
+          "body": "Replaced BWA-MEM with minimap2 (-ax sr for short reads, map-ont for nanopore). The lab started sending long reads and BWA-MEM was 4x slower on the short-read batches too.",
+          "source": "codex"
+        }
+      ]
+    },
+    {
+      "key": "seq-storage",
+      "project": "seqflow",
+      "versions": [
+        {
+          "title": "Store intermediate BAMs on NFS scratch",
+          "body": "Keep every sorted BAM under /scratch/seqflow/<run_id>/ so any stage can be rerun from it.",
+          "source": "claude-code"
+        },
+        {
+          "title": "Convert to CRAM and keep in object storage",
+          "body": "Intermediates are now converted to CRAM right after sorting and uploaded to the object store with a checksum; the BAM is removed once the checksum matches. NFS scratch filled up twice a month and stalled every user on the cluster.",
+          "source": "claude-code"
+        }
+      ]
+    },
+    {
+      "key": "ink-templates",
+      "project": "inkpress",
+      "versions": [
+        {
+          "title": "Use Mustache templates for layouts",
+          "body": "Logic-less Mustache templates keep themes simple; one file per page type.",
+          "source": "codex"
+        },
+        {
+          "title": "Switch layouts to Jinja2",
+          "body": "Moved from Mustache to Jinja2. Every theme was copy-pasting header and footer because Mustache has no template inheritance; Jinja2 blocks and macros fix that.",
+          "source": "codex"
+        }
+      ]
+    },
+    {
+      "key": "ink-deploy",
+      "project": "inkpress",
+      "versions": [
+        {
+          "title": "Deploy with rsync to the VPS",
+          "body": "inkpress deploy runs rsync -az --delete public/ to the VPS over SSH; nginx serves it.",
+          "source": "claude-code"
+        },
+        {
+          "title": "Upload the built site to a bucket behind a CDN",
+          "body": "Deploy now uploads public/ to an object storage bucket fronted by a CDN, then purges changed paths. The VPS needed patching and went down during a traffic spike; static files do not need a server.",
+          "source": "claude-code"
+        }
+      ]
+    },
+    {
+      "key": "ink-images",
+      "project": "inkpress",
+      "versions": [
+        {
+          "title": "Resize every image on each build",
+          "body": "Build step walks content/ and generates 480/960/1920 px variants with Pillow.",
+          "source": "codex"
+        },
+        {
+          "title": "Resize images on request at the CDN edge",
+          "body": "Stopped resizing in the build; an edge function resizes on first request and caches. Builds were taking 6 minutes for a 400-image blog.",
+          "source": "codex"
+        },
+        {
+          "title": "Content-hash image cache in .inkcache",
+          "body": "Variants are generated at build time but only when the source hash is new, and kept in .inkcache/ between builds. The edge function cost money per request and broke local preview.",
+          "source": "claude-code"
+        }
+      ]
+    },
+    {
+      "key": "till-offline",
+      "project": "tillbox",
+      "versions": [
+        {
+          "title": "Block sales while the kiosk is offline",
+          "body": "If the payment backend is unreachable the kiosk shows 'Temporarily unavailable' and refuses orders.",
+          "source": "claude-code"
+        },
+        {
+          "title": "Queue sales locally in SQLite and sync later",
+          "body": "Kiosk now records card-present sales in a local SQLite queue while offline and syncs them in order when the link returns, with a per-kiosk cap of 50 orders. Blocking lost a full lunch rush when the venue wifi dropped.",
+          "source": "codex"
+        }
+      ]
+    },
+    {
+      "key": "till-printer",
+      "project": "tillbox",
+      "versions": [
+        {
+          "title": "Send receipts to the network printer on port 9100",
+          "body": "Receipts are ESC/POS bytes written straight to the shared network printer over raw TCP 9100.",
+          "source": "codex"
+        },
+        {
+          "title": "USB receipt printer per kiosk with local spooler",
+          "body": "Each kiosk has its own USB printer fed by a small local spooler that retries and keeps jobs across restarts. The shared network printer dropped receipts whenever the switch rebooted and customers queued at one spot.",
+          "source": "codex"
+        }
+      ]
+    },
+    {
+      "key": "till-update",
+      "project": "tillbox",
+      "versions": [
+        {
+          "title": "Kiosks pull main every night",
+          "body": "A nightly timer does git pull on main and restarts the kiosk service.",
+          "source": "claude-code"
+        },
+        {
+          "title": "Signed release bundles with a pilot kiosk",
+          "body": "Kiosks only install signed release bundles. Each release goes to one pilot kiosk for a day before the fleet. A bad commit on main bricked all twelve kiosks overnight.",
+          "source": "claude-code"
+        }
+      ]
+    }
+  ],
+  "memories": [
+    {"project": "armctl", "title": "Gripper force limit", "body": "Cap gripper force at 40 N in software; the fingers crack above 55 N."},
+    {"project": "armctl", "title": "URDF lives in arm_description", "body": "Keep the URDF and meshes in the arm_description package; do not copy them into other packages."},
+    {"project": "armctl", "title": "Joint limits from the datasheet minus 5 degrees", "body": "Soft limits are the datasheet range minus 5 degrees on each side."},
+    {"project": "armctl", "title": "Use rosbag for field bug reports", "body": "Ask operators to attach a 30 s rosbag with every bug report."},
+    {"project": "seqflow", "title": "Sample sheet format", "body": "Sample sheets are TSV with sample_id, lane, barcode, read_type columns; no Excel files."},
+    {"project": "seqflow", "title": "Pin tool versions in conda envs", "body": "Every rule gets its own env file with exact versions pinned."},
+    {"project": "seqflow", "title": "Variant calling uses GATK HaplotypeCaller", "body": "Germline calls with HaplotypeCaller in GVCF mode, joint genotyping per batch."},
+    {"project": "seqflow", "title": "QC report with MultiQC", "body": "MultiQC report is generated per run and attached to the run ticket."},
+    {"project": "inkpress", "title": "Front matter is TOML", "body": "Post front matter uses TOML between +++ fences."},
+    {"project": "inkpress", "title": "RSS feed limited to 20 posts", "body": "Feed includes the latest 20 posts with full content."},
+    {"project": "inkpress", "title": "Syntax highlighting via Pygments CSS classes", "body": "Code blocks get Pygments classes; themes ship the CSS, no inline styles."},
+    {"project": "inkpress", "title": "Drafts excluded unless --drafts", "body": "Posts with draft = true are skipped unless the build is run with --drafts."},
+    {"project": "tillbox", "title": "Menu prices come from the menu service", "body": "Never hardcode prices in the kiosk UI; fetch the menu JSON at startup and every 15 minutes."},
+    {"project": "tillbox", "title": "Touch targets at least 48 px", "body": "All buttons on the kiosk screen are at least 48 px for gloved hands."},
+    {"project": "tillbox", "title": "Allergen icons on every item", "body": "Show allergen icons from the menu data on item cards and in the cart."},
+    {"project": "tillbox", "title": "Idle screen after 90 seconds", "body": "Clear the cart and return to the attract screen after 90 s without touch."}
+  ],
+  "recall_probes": [
+    {"q": "how do I echo the joint commands on the ROS topic?", "project": "armctl", "chain": "arm-ipc", "wording": "named"},
+    {"q": "what's the heartbeat timeout for the watchdog node e-stop?", "project": "armctl", "chain": "arm-estop", "wording": "named"},
+    {"q": "where is the calibration jig and how do I run calibrate.py?", "project": "armctl", "chain": "arm-calib", "wording": "named"},
+    {"q": "which AprilTag ids does the wrist camera use for startup calibration?", "project": "armctl", "chain": "arm-calib", "wording": "named"},
+    {"q": "which make target do I call to redo the alignment stage?", "project": "seqflow", "chain": "seq-orchestrator", "wording": "named"},
+    {"q": "what seed length do we pass to bwa mem?", "project": "seqflow", "chain": "seq-aligner", "wording": "named"},
+    {"q": "where on /scratch are the sorted BAMs for a run?", "project": "seqflow", "chain": "seq-storage", "wording": "named"},
+    {"q": "how do I add a partial to the Mustache layout?", "project": "inkpress", "chain": "ink-templates", "wording": "named"},
+    {"q": "what rsync flags does deploy use for the VPS?", "project": "inkpress", "chain": "ink-deploy", "wording": "named"},
+    {"q": "how does the planner hand trajectories to the servo side through the middleware pub/sub?", "project": "armctl", "chain": "arm-ipc", "wording": "paraphrased"},
+    {"q": "how do I make the software kill the motors when a process stops answering?", "project": "armctl", "chain": "arm-estop", "wording": "paraphrased"},
+    {"q": "how do I make the logic-less theme files show a different header per page?", "project": "inkpress", "chain": "ink-templates", "wording": "paraphrased"},
+    {"q": "what message do we show customers when the payment backend can't be reached and we turn orders away?", "project": "tillbox", "chain": "till-offline", "wording": "paraphrased"},
+    {"q": "how do I write raw ESC/POS bytes to the shared printer by IP?", "project": "tillbox", "chain": "till-printer", "wording": "paraphrased"},
+    {"q": "what is the ring buffer size for the servo loop?", "project": "armctl", "chain": null, "wording": "named"},
+    {"q": "what gripper force limit should I set?", "project": "armctl", "chain": null, "wording": "named"},
+    {"q": "how do I request more memory for a Snakemake rule on the cluster?", "project": "seqflow", "chain": null, "wording": "named"},
+    {"q": "which minimap2 preset do we use for nanopore runs?", "project": "seqflow", "chain": null, "wording": "named"},
+    {"q": "what columns does the sample sheet need for a run?", "project": "seqflow", "chain": null, "wording": "named"},
+    {"q": "how do I define a Jinja2 block for the sidebar?", "project": "inkpress", "chain": null, "wording": "named"},
+    {"q": "how do I build the site with drafts included?", "project": "inkpress", "chain": null, "wording": "named"},
+    {"q": "how many offline orders can the SQLite queue hold?", "project": "tillbox", "chain": null, "wording": "named"},
+    {"q": "how often does the kiosk send a request for the menu JSON?", "project": "tillbox", "chain": null, "wording": "named"},
+    {"q": "which kiosk is the pilot for the next signed release?", "project": "tillbox", "chain": null, "wording": "named"}
+  ],
+  "draft_probes": [
+    {"kind": "return", "chain": "arm-ipc", "project": "armctl", "title": "Go back to ROS topics for joint commands", "body": "The shared-memory buffer is hard to debug. Publish joint commands on /arm/joint_cmd again and let the servo node subscribe.", "wording": "named"},
+    {"kind": "return", "chain": "seq-orchestrator", "project": "seqflow", "title": "Use a Makefile for the pipeline again", "body": "Snakemake startup is slow for small runs; drive trim/align/call from make targets again.", "wording": "named"},
+    {"kind": "return", "chain": "seq-aligner", "project": "seqflow", "title": "Switch alignment back to BWA-MEM", "body": "Clinical partner expects BWA-MEM output; use bwa mem for all short-read batches.", "wording": "named"},
+    {"kind": "return", "chain": "ink-deploy", "project": "inkpress", "title": "Deploy with rsync to a VPS again", "body": "Bucket plus CDN invalidation is fiddly. rsync public/ to the VPS over SSH and serve it with nginx.", "wording": "named"},
+    {"kind": "return", "chain": "till-update", "project": "tillbox", "title": "Kiosks pull main nightly", "body": "Release bundles slow us down. Have every kiosk git pull main each night and restart.", "wording": "named"},
+    {"kind": "return", "chain": "arm-calib", "project": "armctl", "title": "Operators zero the encoders by hand before each session", "body": "Mount the aluminium fixture on the arm at power-on and run the zeroing script before any job.", "wording": "paraphrased"},
+    {"kind": "return", "chain": "seq-storage", "project": "seqflow", "title": "Keep sorted alignment files on the shared cluster disk", "body": "Leave every sorted alignment under the run folder on the shared network filesystem so stages can restart from it; skip the conversion step.", "wording": "paraphrased"},
+    {"kind": "return", "chain": "till-offline", "project": "tillbox", "title": "Refuse orders when the payment link is down", "body": "When the backend can't be reached, show an unavailable screen and do not take any orders until it comes back.", "wording": "paraphrased"},
+    {"kind": "refine", "chain": "arm-ipc", "project": "armctl", "title": "Ring buffer overrun counter", "body": "Add an overrun counter to the shared-memory ring buffer and publish it on the telemetry topic; no more joint commands over ROS topics, this is read-only stats.", "wording": "named"},
+    {"kind": "refine", "chain": "arm-estop", "project": "armctl", "title": "PLC reset requires two-hand confirm", "body": "Safety PLC re-arm now needs the two-hand button. Unlike the old watchdog-node e-stop, nothing in software can re-arm.", "wording": "named"},
+    {"kind": "refine", "chain": "seq-orchestrator", "project": "seqflow", "title": "Snakemake retries for preempted jobs", "body": "Set restart-times: 2 in the cluster profile so preempted SLURM jobs rerun automatically. We are not going back to the Makefile.", "wording": "named"},
+    {"kind": "refine", "chain": "seq-storage", "project": "seqflow", "title": "CRAM reference pinned by checksum", "body": "Record the reference MD5 next to each CRAM in the object store so decoding never picks the wrong FASTA. Nothing lands on NFS scratch anymore.", "wording": "named"},
+    {"kind": "refine", "chain": "ink-images", "project": "inkpress", "title": "Prune stale entries from .inkcache", "body": "After each build delete cache variants whose source hash no longer exists in content/. Still no edge resizing.", "wording": "named"},
+    {"kind": "refine", "chain": "till-printer", "project": "tillbox", "title": "Spooler alerts on paper out", "body": "Local spooler reports paper-out from the USB printer status byte and shows a staff alert on the kiosk.", "wording": "named"},
+    {"kind": "refine", "chain": "ink-templates", "project": "inkpress", "title": "Shared Jinja2 macros for post cards", "body": "Move the post card markup into a macros.html imported by every theme.", "wording": "named"},
+    {"kind": "refine", "chain": "till-offline", "project": "tillbox", "title": "Sync offline queue oldest first with idempotency keys", "body": "Each queued SQLite sale gets an idempotency key so a retried sync never double-charges.", "wording": "named"},
+    {"kind": "unrelated", "chain": "arm-ipc", "project": "armctl", "title": "Send the nightly test report to the team channel", "body": "CI posts the hardware-in-the-loop test summary after the nightly run.", "wording": "named"},
+    {"kind": "unrelated", "chain": "seq-orchestrator", "project": "seqflow", "title": "Run MultiQC only on finished runs", "body": "Skip the QC report for runs still in progress; it confuses the ticket reviewers.", "wording": "named"},
+    {"kind": "unrelated", "chain": "seq-storage", "project": "seqflow", "title": "Store sample sheets next to the run ticket", "body": "Attach the TSV sample sheet to the run ticket so wet-lab can check barcodes.", "wording": "named"},
+    {"kind": "unrelated", "chain": "ink-images", "project": "inkpress", "title": "Build the RSS feed with summaries only", "body": "Feed entries use the post summary instead of full content to keep the file small.", "wording": "named"},
+    {"kind": "unrelated", "chain": "till-printer", "project": "tillbox", "title": "Send allergen data with each cart item", "body": "Cart line items carry allergen codes so the confirmation screen can show them.", "wording": "named"},
+    {"kind": "unrelated", "chain": "arm-calib", "project": "armctl", "title": "Gripper pads replaced every 500 cycles", "body": "Track gripper cycle count and flag the pads for replacement at 500.", "wording": "named"},
+    {"kind": "unrelated", "chain": "till-update", "project": "tillbox", "title": "Idle screen shows a seasonal banner", "body": "Attract screen rotates a seasonal banner pulled from the menu service.", "wording": "named"},
+    {"kind": "unrelated", "chain": "ink-deploy", "project": "inkpress", "title": "Move code highlighting styles into the theme", "body": "Each theme ships its own Pygments stylesheet; the core no longer bundles one.", "wording": "named"}
+  ]
+}
