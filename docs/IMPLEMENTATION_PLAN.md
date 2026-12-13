@@ -75,17 +75,22 @@ wiring, and results are published whether the fly wins or loses.
 - [x] `supersedes` stored in the memory's frontmatter; `jeff why` traces chains newest first (dates, agent, reason)
 - [x] Recall names changes of mind; save preview warns on returns; session start lists recent changes; `/jeff-why`, `jeff_why` (MCP)
 - [x] `jeff bench lineage`; independent held-out cases (v3): change named 0.93, recall false alarms 0.10, returns caught 0.75, save false alarms 0.30
-- [ ] Quieter save guard (target: false alarms ≤ 0.10 on a fresh independent set)
+- [x] Quieter save guard: naming an old option must come with topic overlap; fresh independent v5: save false alarms 0/16, returns caught 0.75 (0.63 without meaning), change named 0.71, recall false alarms 0.10
 - [x] Paraphrased returns: optional local embeddings (bge-small) add a meaning check; tuned on v1-v3, held-out v4: change named 0.64 → 0.71, returns caught 0.50 → 0.63, no added false alarms. Small gain; many paraphrases still missed
-- [ ] Agent-level test: does a real model, given JEFF's output, avoid proposing the replaced option?
+- [x] Agent-level test (v4, Claude Sonnet, blind judge): proceeds with the replaced option 14/14 without memory, 0/14 with JEFF; lineage lines add 1/14 over search results alone
+- [ ] Agent-level test with weaker or non-Claude models, as a `jeff bench` suite
 
 ## Phase 3f: meaning search (optional `semantic` extra)
 
 - [x] `jeff semantic download`: bge-small-en-v1.5 INT8 ONNX (MIT), pinned commit, SHA-256; embeddings cached in the disposable index
 - [x] Engines `semantic` and `blend` (keyword + meaning, reciprocal rank fusion); thresholds chosen on the lab dev split only
 - [x] `jeff bench semantic`: LoCoMo R@10 keyword 0.69, meaning 0.65, blend 0.76; lab set already at ceiling for keywords
-- [ ] Decide whether blend becomes the default when the model is installed (needs a latency check on a quiet machine)
+- [x] Blend is the default once the model is installed (query ≈14 ms extra on a quiet laptop); `--engine fts` or `JEFF_NO_SEMANTIC=1` for keywords
 - [ ] Paraphrase-heavy independent set for recall, to see where a larger model would pay off
+
+## Engineering
+
+- [x] Tests on every push (GitHub Actions: Ubuntu 3.11/3.13, Windows 3.12); no data downloaded in CI
 
 ## Phase 4: compass, forgetting, sleep
 

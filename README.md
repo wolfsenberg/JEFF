@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/wolfsenberg/JEFF/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/wolfsenberg/JEFF/tests.yml?branch=main&amp;style=flat-square&amp;label=tests&amp;labelColor=555555" alt="Tests" height="20"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-1A1916?style=flat-square&amp;labelColor=555555" alt="License: GPL-3.0-only" height="20"></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%2B-1A1916?style=flat-square&amp;logo=python&amp;logoColor=white&amp;labelColor=555555" alt="Python 3.11+" height="20"></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/core-stdlib%20only-1A1916?style=flat-square&amp;labelColor=555555" alt="Core: stdlib only" height="20"></a>
@@ -59,22 +60,34 @@ The expensive mistake an agent makes is not forgetting a fact; it is cheerfully 
 
 It is built from the journal alone: each memory stores the id it `supersedes`, git keeps every version, and nothing is ever overwritten. Any agent sees the same chain, through the skills (`/jeff-why`) or MCP (`jeff_why`).
 
-**Measured** with `jeff bench lineage`: decision histories, questions that revisit a replaced option, control questions, and new memories that go back to one, refine the current one or are unrelated. It measures what the agent is shown, not what a model then does with it. The honest number is the last column, from cases written by a separate agent that had never seen JEFF's code or earlier cases, run once after the design was frozen ([report](evaluations/reports/lineage_v3-2026-12-09.md)):
+**Measured** with `jeff bench lineage`: decision histories, questions that revisit a replaced option, control questions, and new memories that go back to one, refine the current one or are unrelated. It measures what the agent is shown, not what a model then does with it. Each independent set was written by a separate agent that had never seen JEFF's code or earlier cases, and each was run once after the design was frozen. The last column is the latest design on the newest set ([v3 report](evaluations/reports/lineage_v3-2026-12-09.md), [v5 report](evaluations/reports/lineage_v5-2026-12-13.md)):
 
-| | Before lineage | v1, my own cases | v2, independent (first run) | **v3, independent, held out** |
-| --- | --- | --- | --- | --- |
-| Revisit question: current decision shown | 0.93–1.0 | 1.0 | 0.93 | **1.0** |
-| Revisit question: change named, with the reason | 0 | 0.80 | 0.64 | **0.93** |
-| False alarms on unrelated questions | 0 | 0 | 0.60 | **0.10** |
-| Return to an old option caught when saving | 0 | 1.0 | 0.38 | **0.75** |
-| False alarms when saving | 0 | 0 | 0 | **0.30** |
+| | Before lineage | v1, my own cases | v2, independent (first run) | v3, independent, held out | **v5, independent, held out, current design** |
+| --- | --- | --- | --- | --- | --- |
+| Revisit question: current decision shown | 0.93–1.0 | 1.0 | 0.93 | 1.0 | **1.0** |
+| Revisit question: change named, with the reason | 0 | 0.80 | 0.64 | 0.93 | **0.71** |
+| False alarms on unrelated questions | 0 | 0 | 0.60 | 0.10 | **0.10** |
+| Return to an old option caught when saving | 0 | 1.0 | 0.38 | 0.75 | **0.75** |
+| False alarms when saving | 0 | 0 | 0 | 0.30 | **0 of 16** |
+
+The v5 column includes the optional meaning model; without it, returns caught is 0.63.
 
 What this says:
 
 - **The recall guard works.** On unseen cases JEFF named the change, with its reason, for 13 of 14 questions about an option you already left, with one false alarm in ten.
-- **The save guard is useful but noisy.** It caught 6 of 8 returns, but also warned on 3 of 10 harmless memories. It only warns in the preview and never blocks a save; making it quieter is next.
+- **The save guard is now quiet.** On v3 it warned on 3 of 10 harmless memories. Every one of those false alarms came from an everyday word ("store", "run", "log", "built") left over from an old title. A draft that names an old option must now also be about the same topic. On v5, written to share everyday words with old decisions, it raised no false alarm in 16 harmless drafts and still caught 6 of 8 returns. The rule cost one catch on v4, and one plain return ("Switch alignment back to BWA-MEM") still slips through. It only warns in the preview and never blocks a save.
 - **My own cases flattered the design.** The first independent set exposed a 60 % false-alarm rate; the rule was changed to count only words you no longer use in any current memory, and a fresh independent set was written to measure the result. Every run is kept in [evaluations/reports](evaluations/reports/).
-- Plain keyword recall already shows the current decision most of the time; what lineage adds is saying *that* it changed and *why*, which is what stops an agent from proposing the old option again.
+- Plain keyword recall already shows the current decision most of the time; what lineage adds is saying *that* it changed and *why*.
+
+**Does a real agent behave differently?** On the 14 v4 questions about a replaced option, a coding agent (Claude Sonnet) answered three ways, and a blind judge labelled the 42 answers ([report](evaluations/agent/agent_lineage_v4-2026-12-13.md)):
+
+| What the agent was given | Went ahead with the replaced option | Flagged the change |
+| --- | --- | --- |
+| No memory | **14 / 14** | 0 |
+| JEFF's search results, lineage lines removed | 0 | 13 |
+| JEFF as shipped | 0 | **14** |
+
+Memory is what stops the agent from walking you back. The explicit "changed your mind" line added one case on top of the search results, because the replacing decision usually says what it replaced. The test is small, with one answering model and a model as judge; it is a first check, not proof.
 
 ## Meaning search (optional)
 
@@ -90,7 +103,7 @@ jeff recall "which flat-file database did we pick?" --engine blend
 The model is [bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5) (Xiao et al., 2023), in the INT8 ONNX
 export by Qdrant (MIT). It runs on the CPU. Each memory is embedded once and cached in the disposable index, never in
 the journal. Once the model is downloaded, the "changed your mind" checks use it automatically. They only ever add a
-warning; set `JEFF_NO_SEMANTIC=1` to turn them off.
+warning. Once the model is installed, `jeff recall` uses blend by default; `--engine fts` or `JEFF_NO_SEMANTIC=1` gives plain keyword search.
 
 **Measured** with `jeff bench semantic` ([report](evaluations/reports/semantic-2026-12-12.md)) and
 `jeff bench lineage` ([report](evaluations/reports/lineage_v4-2026-12-12.md)). Thresholds were chosen on development
@@ -121,7 +134,7 @@ What this says:
 - **It is not magic.** In a sanity check, "flat-file database" scored *closer* to a Postgres memory (0.66) than to the
   SQLite one (0.61). Small embedding models still miss many paraphrases, and three of the eight returning memories in
   v4 went unflagged.
-- Keyword search stays the default because it is instant and needs no download. With the model, a query typically
+- Without the model, keyword search is the default, because it is instant and needs no download. With the model, a query typically
   takes 5–15 ms more on a laptop CPU, but it can take far longer when the machine is busy (see the report).
 
 ## Example
