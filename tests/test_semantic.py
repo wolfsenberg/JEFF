@@ -148,3 +148,17 @@ def test_save_preview_warns_on_a_paraphrased_return(env, capsys, monkeypatch, tm
     capsys.readouterr()
     assert cli.main(["log", "--file", str(f), "--json"]) == 0
     assert any("return to" in w for w in json.loads(capsys.readouterr().out)["warnings"])
+
+
+def test_blend_is_the_default_once_the_model_is_installed(env, capsys, monkeypatch):
+    capsys.readouterr()
+    assert cli.main(["recall", "sqlite", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["engine"] == "fts"  # no model: keyword search
+    monkeypatch.setattr(semantic, "installed", lambda home: True)
+    monkeypatch.setattr(semantic, "available", lambda: True)
+    monkeypatch.setattr(semantic, "for_lineage", lambda home: FakeEncoder())
+    assert cli.main(["recall", "sqlite", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["engine"] == "blend"
+    monkeypatch.setenv("JEFF_NO_SEMANTIC", "1")
+    assert cli.main(["recall", "sqlite", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["engine"] == "fts"

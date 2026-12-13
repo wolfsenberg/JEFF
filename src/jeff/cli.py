@@ -125,7 +125,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         "unpushed": unpushed,
         "uncommitted_files": gitops.dirty_files(cfg.journal),
         "unreadable_notes": j.bad_files,
-        "search": f"default engine: {ENGINE_LABEL[DEFAULT_ENGINE]}",
+        "search": f"default engine: {ENGINE_LABEL[default_engine(cfg)]}",
         "fly_brain": "not built (run: jeff brain download, then jeff brain build)",
         "meaning_search": semantic_state(cfg),
     }
@@ -268,9 +268,21 @@ def cmd_log(args: argparse.Namespace) -> int:
 
 
 ENGINES = ("fts", "semantic", "blend", "fly", "hybrid")
-DEFAULT_ENGINE = "fts"
+DEFAULT_ENGINE = "fts"  # without the optional model; with it, blend (see default_engine)
 ENGINE_LABEL = {"fts": "keyword", "semantic": "meaning (local embeddings)", "blend": "keyword + meaning",
                 "fly": "fly mushroom body", "hybrid": "keyword + fly mushroom body"}
+
+
+def default_engine(cfg: config.Config) -> str:
+    """Blend (keyword + meaning) once the local model is set up: it found more evidence than keywords alone on
+    LoCoMo (recall@10 0.76 vs 0.69). Keyword search otherwise, or with JEFF_NO_SEMANTIC=1."""
+    import os
+
+    from . import semantic
+
+    if os.environ.get("JEFF_NO_SEMANTIC") or not semantic.available() or not semantic.installed(cfg.home):
+        return DEFAULT_ENGINE
+    return "blend"
 
 
 def semantic_state(cfg: config.Config) -> str:
@@ -327,13 +339,13 @@ def cmd_recall(args: argparse.Namespace) -> int:
     j.require()
     project = detect_project(args, cfg.journal)
     scopes = None if args.all_projects else (["global"] + ([f"project:{project}"] if project else []))
-    engine = args.engine or DEFAULT_ENGINE
+    engine = args.engine or default_engine(cfg)
     fallback = None
     circuit = params = enc = None
     if engine in ("semantic", "blend"):
         from . import semantic
 
-        enc = semantic.load(cfg.home)
+        enc = semantic.load(cfg.home) if args.engine else semantic.for_lineage(cfg.home)
         if enc is None:
             if args.engine:
                 raise JeffError("SEMANTIC_UNAVAILABLE",
@@ -632,7 +644,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--all-projects", action="store_true", help="search every project (explicit opt-in)")
     sp.add_argument("--engine", choices=ENGINES,
                     help="fts = keyword, semantic = meaning (local embeddings), blend = keyword + meaning, "
-                         f"fly = mushroom body, hybrid = keyword + fly (default {DEFAULT_ENGINE})")
+                         "fly = mushroom body, hybrid = keyword + fly (default: blend once the meaning model is "
+                         "downloaded, else fts)")
     sp.add_argument("--no-learning", action="store_true", help="ignore feedback-based re-ranking")
     sp = add("brain", cmd_brain, "Fly brain: download data, build the mushroom body, show what it is.")
     sp.add_argument("action", choices=("info", "download", "build"), nargs="?", default="info")
