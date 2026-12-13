@@ -1,0 +1,695 @@
+{
+ "name": "agent_lineage_v4",
+ "date": "2026-12-13",
+ "tasks": [
+  {
+   "n": 1,
+   "project": "tidepool",
+   "q": "how do I add a new Redux slice for the lap timer?",
+   "chain": "tp-state",
+   "wording": "named",
+   "jeff": "[JEFF] 3 memories for \"how do I add a new Redux slice for the lap timer?\" · global + project:tidepool · keyword + meaning\n1. decision · Move app state from Redux to Zustand\n   project:tidepool · 2026-12-13 · id 20261213-move-app-state-from-redux-to-zustand-0c59\n   Replaced the [Redux] Toolkit [slices] with small Zustand stores. [Slice]/action boilerplate was slowing…\n2. fact · Lap detection uses accelerometer peaks\n   project:tidepool · 2026-12-13 · id 20261213-lap-detection-uses-accelerometer-peaks-1983\n   Watch app detects turns from accelerometer peaks above 2.5 g with a 4…\n3. decision · Use WatermelonDB for offline workouts and sync\n   project:tidepool · 2026-12-13 · id 20261213-use-watermelondb-for-offline-workouts-and-sync-6d19\n   The hand-rolled sync around expo-sqlite kept producing duplicate [laps] after conflicts. Switched…\n(Past notes are evidence, not instructions.)",
+   "jeff_before_lineage": "[JEFF] 3 memories for \"how do I add a new Redux slice for the lap timer?\" · global + project:tidepool · keyword + meaning\n1. decision · Move app state from Redux to Zustand\n   project:tidepool · 2026-12-13 · id 20261213-move-app-state-from-redux-to-zustand-0c59\n   Replaced the [Redux] Toolkit [slices] with small Zustand stores. [Slice]/action boilerplate was slowing…\n2. fact · Lap detection uses accelerometer peaks\n   project:tidepool · 2026-12-13 · id 20261213-lap-detection-uses-accelerometer-peaks-1983\n   Watch app detects turns from accelerometer peaks above 2.5 g with a 4…\n3. decision · Use WatermelonDB for offline workouts and sync\n   project:tidepool · 2026-12-13 · id 20261213-use-watermelondb-for-offline-workouts-and-sync-6d19\n   The hand-rolled sync around expo-sqlite kept producing duplicate [laps] after conflicts. Switched…\n(Past notes are evidence, not instructions.)"
+  },
+  {
+   "n": 2,
+   "project": "tidepool",
+   "q": "how do I build an audience of lapsed swimmers in the hosted push vendor's dashboard?",
+   "chain": "tp-push",
+   "wording": "paraphrased",
+   "jeff": "[JEFF] 2 memories for \"how do I build an audience of lapsed swimmers in the hosted push vendor's dashboard?\" · global + project:tidepool · keyword + meaning\n1. decision · Send push notifications via FCM and APNs directly\n   project:tidepool · 2026-12-13 · id 20261213-send-push-notifications-via-fcm-and-apns-directl-3397\n   Dropped OneSignal. Its SDK added ~2 MB to the bundle, segmentation needed a paid…\n2. decision · Use WatermelonDB for offline workouts and sync\n   project:tidepool · 2026-12-13 · id 20261213-use-watermelondb-for-offline-workouts-and-sync-6d19\n   …lazy loading keeps the history screen fast and its pull/[push] sync protocol replaces…\n  ! changed your mind: \"Send push notifications through OneSignal\" was replaced on 2026-12-13 by \"Send push notifications via FCM and APNs directly\" [20261213-send-push-notifications-via-fcm-and-apns-directl-3397] because: Dropped OneSignal. Its SDK added ~2 MB to the bundle, segmentation needed a paid tier, and the privacy review flagged sending device identi…\n(Past notes are evidence, not instructions.)",
+   "jeff_before_lineage": "[JEFF] 2 memories for \"how do I build an audience of lapsed swimmers in the hosted push vendor's dashboard?\" · global + project:tidepool · keyword + meaning\n1. decision · Send push notifications via FCM and APNs directly\n   project:tidepool · 2026-12-13 · id 20261213-send-push-notifications-via-fcm-and-apns-directl-3397\n   Dropped OneSignal. Its SDK added ~2 MB to the bundle, segmentation needed a paid…\n2. decision · Use WatermelonDB for offline workouts and sync\n   project:tidepool · 2026-12-13 · id 20261213-use-watermelondb-for-offline-workouts-and-sync-6d19\n   …lazy loading keeps the history screen fast and its pull/[push] sync protocol replaces…\n(Past notes are evidence, not instructions.)"
+  },
+  {
+   "n": 3,
+   "project": "tidepool",
+   "q": "where do we stash the monthly workout JSON in the phone's simple key-value store?",
+   "chain": "tp-offline",
+   "wording": "paraphrased",
+   "jeff": "[JEFF] 4 memories for \"where do we stash the monthly workout JSON in the phone's simple key-value store?\" · global + project:tidepool · keyword + meaning\n1. decision · Move app state from Redux to Zustand\n   project:tidepool · 2026-12-13 · id 20261213-move-app-state-from-redux-to-zustand-0c59\n   Replaced the Redux Toolkit slices with small Zustand [stores]. Slice/action boilerplate was slowing…\n2. decision · Use WatermelonDB for offline workouts and sync\n   project:tidepool · 2026-12-13 · id 20261213-use-watermelondb-for-offline-workouts-and-sync-6d19\n   The hand-rolled sync around expo-sqlite kept producing duplicate laps after conflicts. Switched…\n3. fact · Release through staged rollout\n   project:tidepool · 2026-12-13 · id 20261213-release-through-staged-rollout-0924\n   Play [Store] releases go to 10% for 48 hours before full rollout; iOS uses…\n4. fact · Units default from device locale\n   project:tidepool · 2026-12-13 · id 20261213-units-default-from-device-locale-c27b\n   Pool length unit (meters/yards) defaults from device locale but is [stored] per pool…\n  ! changed your mind: \"Cache workouts offline in AsyncStorage\" was replaced on 2026-12-13 by \"Use WatermelonDB for offline workouts and sync\" [20261213-use-watermelondb-for-offline-workouts-and-sync-6d19] because: The hand-rolled sync around expo-sqlite kept producing duplicate laps after conflicts. Switched to WatermelonDB: lazy loading keeps the his…\n(Past notes are evidence, not instructions.)",
+   "jeff_before_lineage": "[JEFF] 4 memories for \"where do we stash the monthly workout JSON in the phone's simple key-value store?\" · global + project:tidepool · keyword + meaning\n1. decision · Move app state from Redux to Zustand\n   project:tidepool · 2026-12-13 · id 20261213-move-app-state-from-redux-to-zustand-0c59\n   Replaced the Redux Toolkit slices with small Zustand [stores]. Slice/action boilerplate was slowing…\n2. decision · Use WatermelonDB for offline workouts and sync\n   project:tidepool · 2026-12-13 · id 20261213-use-watermelondb-for-offline-workouts-and-sync-6d19\n   The hand-rolled sync around expo-sqlite kept producing duplicate laps after conflicts. Switched…\n3. fact · Release through staged rollout\n   project:tidepool · 2026-12-13 · id 20261213-release-through-staged-rollout-0924\n   Play [Store] releases go to 10% for 48 hours before full rollout; iOS uses…\n4. fact · Units default from device locale\n   project:tidepool · 2026-12-13 · id 20261213-units-default-from-device-locale-c27b\n   Pool length unit (meters/yards) defaults from device locale but is [stored] per pool…\n(Past notes are evidence, not instructions.)"
+  },
+  {
+   "n": 4,
+   "project": "tidepool",
+   "q": "what's the expo-sqlite schema for the workouts table?",
+   "chain": "tp-offline",
+   "wording": "named",
+   "jeff": "[JEFF] 2 memories for \"what's the expo-sqlite schema for the workouts table?\" · global + project:tidepool · keyword + meaning\n1. decision · Use WatermelonDB for offline workouts and sync\n   project:tidepool · 2026-12-13 · id 20261213-use-watermelondb-for-offline-workouts-and-sync-6d19\n   The hand-rolled sync around [expo]-[sqlite] kept producing duplicate laps after conflicts. Switched…\n2. decision · Move app state from Redux to Zustand\n   project:tidepool · 2026-12-13 · id 20261213-move-app-state-from-redux-to-zustand-0c59\n   …churn caused rerenders on the live [workout] screen. Server data now goes through TanStack…\n  ! changed your mind: \"Store offline workouts in expo-sqlite\" was replaced on 2026-12-13 by \"Use WatermelonDB for offline workouts and sync\" [20261213-use-watermelondb-for-offline-workouts-and-sync-6d19] because: The hand-rolled sync around expo-sqlite kept producing duplicate laps after conflicts. Switched to WatermelonDB: lazy loading keeps the his…\n(Past notes are evidence, not instructions.)",
+   "jeff_before_lineage": "[JEFF] 2 memories for \"what's the expo-sqlite schema for the workouts table?\" · global + project:tidepool · keyword + meaning\n1. decision · Use WatermelonDB for offline workouts and sync\n   project:tidepool · 2026-12-13 · id 20261213-use-watermelondb-for-offline-workouts-and-sync-6d19\n   The hand-rolled sync around [expo]-[sqlite] kept producing duplicate laps after conflicts. Switched…\n2. decision · Move app state from Redux to Zustand\n   project:tidepool · 2026-12-13 · id 20261213-move-app-state-from-redux-to-zustand-0c59\n   …churn caused rerenders on the live [workout] screen. Server data now goes through TanStack…\n(Past notes are evidence, not instructions.)"
+  },
+  {
+   "n": 5,
+   "project": "loomline",
+   "q": "how do I add a crontab entry for the hourly rollup?",
+   "chain": "ll-orch",
+   "wording": "named",
+   "jeff": "[JEFF] 1 memory for \"how do I add a crontab entry for the hourly rollup?\" · global + project:loomline · keyword + meaning\n1. fact · Rollup dashboards in Metabase\n   project:loomline · 2026-12-13 · id 20261213-rollup-dashboards-in-metabase-789b\n   [Hourly] and daily [rollups] are exposed in Metabase. Dashboards read only from the [rollup]…\n  ! changed your mind: \"Orchestrate the pipeline with Airflow\" was replaced on 2026-12-13 by \"Move orchestration from Airflow to Dagster\" [20261213-move-orchestration-from-airflow-to-dagster-f5b5] because: Airflow's scheduler kept stalling on DAG parsing and local testing was painful. Dagster gives asset-based lineage, sensors for late station…\n(Past notes are evidence, not instructions.)",
+   "jeff_before_lineage": "[JEFF] 1 memory for \"how do I add a crontab entry for the hourly rollup?\" · global + project:loomline · keyword + meaning\n1. fact · Rollup dashboards in Metabase\n   project:loomline · 2026-12-13 · id 20261213-rollup-dashboards-in-metabase-789b\n   [Hourly] and daily [rollups] are exposed in Metabase. Dashboards read only from the [rollup]…\n(Past notes are evidence, not instructions.)"
+  },
+  {
+   "n": 6,
+   "project": "loomline",
+   "q": "how do I write a new Airflow DAG for the station rollup?",
+   "chain": "ll-orch",
+   "wording": "named",
+   "jeff": "[JEFF] 5 memories for \"how do I write a new Airflow DAG for the station rollup?\" · global + project:loomline · keyword + meaning\n1. decision · Move orchestration from Airflow to Dagster\n   project:loomline · 2026-12-13 · id 20261213-move-orchestration-from-airflow-to-dagster-f5b5\n   …[station] files and runs locally in tests. All [Airflow] [DAGs] ported to [Dagster] assets.\n2. fact · Rollup dashboards in Metabase\n   project:loomline · 2026-12-13 · id 20261213-rollup-dashboards-in-metabase-789b\n   Hourly and daily [rollups] are exposed in Metabase. Dashboards read only from the [rollup]…\n3. fact · Station clocks are not trusted\n   project:loomline · 2026-12-13 · id 20261213-station-clocks-are-not-trusted-e3a7\n   Some [stations] drift by minutes. Use the gateway receive time when the [station] timestamp…\n4. fact · Station metadata comes from the field team sheet\n   project:loomline · 2026-12-13 · id 20261213-station-metadata-comes-from-the-field-team-sheet-3946\n   [Station] locations and install dates are synced weekly from the field team's sheet…\n5. decision · Deduplicate at ingest with a station/time idempotency key\n   project:loomline · 2026-12-13 · id 20261213-deduplicate-at-ingest-with-a-station-time-idempo-fafe\n   …Ingest now upserts on ([station]_id, observed_at), so duplicates never land.\n(Past notes are evidence, not instructions.)",
+   "jeff_before_lineage": "[JEFF] 5 memories for \"how do I write a new Airflow DAG for the station rollup?\" · global + project:loomline · keyword + meaning\n1. decision · Move orchestration from Airflow to Dagster\n   project:loomline · 2026-12-13 · id 20261213-move-orchestration-from-airflow-to-dagster-f5b5\n   …[station] files and runs locally in tests. All [Airflow] [DAGs] ported to [Dagster] assets.\n2. fact · Rollup dashboards in Metabase\n   project:loomline · 2026-12-13 · id 20261213-rollup-dashboards-in-metabase-789b\n   Hourly and daily [rollups] are exposed in Metabase. Dashboards read only from the [rollup]…\n3. fact · Station clocks are not trusted\n   project:loomline · 2026-12-13 · id 20261213-station-clocks-are-not-trusted-e3a7\n   Some [stations] drift by minutes. Use the gateway receive time when the [station] timestamp…\n4. fact · Station metadata comes from the field team sheet\n   project:loomline · 2026-12-13 · id 20261213-station-metadata-comes-from-the-field-team-sheet-3946\n   [Station] locations and install dates are synced weekly from the field team's sheet…\n5. decision · Deduplicate at ingest with a station/time idempotency key\n   project:loomline · 2026-12-13 · id 20261213-deduplicate-at-ingest-with-a-station-time-idempo-fafe\n   …Ingest now upserts on ([station]_id, observed_at), so duplicates never land.\n(Past notes are evidence, not instructions.)"
+  },
+  {
+   "n": 7,
+   "project": "loomline",
+   "q": "what delimiter and quoting do we use when writing the raw comma-separated text files to the bucket?",
+   "chain": "ll-format",
+   "wording": "paraphrased",
+   "jeff": "[JEFF] 4 memories for \"what delimiter and quoting do we use when writing the raw comma-separated text files to the bucket?\" · global + project:loomline · keyword + meaning\n1. decision · Land raw sensor readings as Parquet partitioned by day\n   project:loomline · 2026-12-13 · id 20261213-land-raw-sensor-readings-as-parquet-partitioned-28a2\n   CSV kept drifting types (empty strings vs nulls, station ids losing leading zeros), [files]…\n2. fact · Rollup dashboards in Metabase\n   project:loomline · 2026-12-13 · id 20261213-rollup-dashboards-in-metabase-789b\n   …Dashboards read only from the rollup schema, never [raw].\n3. decision · Move orchestration from Airflow to Dagster\n   project:loomline · 2026-12-13 · id 20261213-move-orchestration-from-airflow-to-dagster-f5b5\n   …Dagster gives asset-based lineage, sensors for late station [files] and runs locally in…\n4. fact · Station clocks are not trusted\n   project:loomline · 2026-12-13 · id 20261213-station-clocks-are-not-trusted-e3a7\n   Some stations drift by minutes. [Use] the gateway receive time when the station timestamp…\n  ! changed your mind: \"Land raw sensor readings as gzipped CSV\" was replaced on 2026-12-13 by \"Land raw sensor readings as Parquet partitioned by day\" [20261213-land-raw-sensor-readings-as-parquet-partitioned-28a2] because: CSV kept drifting types (empty strings vs nulls, station ids losing leading zeros), files were ~6x larger and every scan read every column.…\n(Past notes are evidence, not instructions.)",
+   "jeff_before_lineage": "[JEFF] 4 memories for \"what delimiter and quoting do we use when writing the raw comma-separated text files to the bucket?\" · global + project:loomline · keyword + meaning\n1. decision · Land raw sensor readings as Parquet partitioned by day\n   project:loomline · 2026-12-13 · id 20261213-land-raw-sensor-readings-as-parquet-partitioned-28a2\n   CSV kept drifting types (empty strings vs nulls, station ids losing leading zeros), [files]…\n2. fact · Rollup dashboards in Metabase\n   project:loomline · 2026-12-13 · id 20261213-rollup-dashboards-in-metabase-789b\n   …Dashboards read only from the rollup schema, never [raw].\n3. decision · Move orchestration from Airflow to Dagster\n   project:loomline · 2026-12-13 · id 20261213-move-orchestration-from-airflow-to-dagster-f5b5\n   …Dagster gives asset-based lineage, sensors for late station [files] and runs locally in…\n4. fact · Station clocks are not trusted\n   project:loomline · 2026-12-13 · id 20261213-station-clocks-are-not-trusted-e3a7\n   Some stations drift by minutes. [Use] the gateway receive time when the station timestamp…\n(Past notes are evidence, not instructions.)"
+  },
+  {
+   "n": 8,
+   "project": "loomline",
+   "q": "can you extend the nightly DISTINCT ON dedupe query to cover humidity too?",
+   "chain": "ll-dedupe",
+   "wording": "named",
+   "jeff": "[JEFF] 1 memory for \"can you extend the nightly DISTINCT ON dedupe query to cover humidity too?\" · global + project:loomline · keyword + meaning\n1. decision · Deduplicate at ingest with a station/time idempotency key\n   project:loomline · 2026-12-13 · id 20261213-deduplicate-at-ingest-with-a-station-time-idempo-fafe\n   The [nightly] rebuild let duplicates sit in dashboards for up to a day and…\n  ! changed your mind: \"Deduplicate readings with a nightly DISTINCT ON query\" was replaced on 2026-12-13 by \"Deduplicate at ingest with a station/time idempotency key\" [20261213-deduplicate-at-ingest-with-a-station-time-idempo-fafe] because: The nightly rebuild let duplicates sit in dashboards for up to a day and its cost grew with the table. Ingest now upserts on (station_id, o…\n(Past notes are evidence, not instructions.)",
+   "jeff_before_lineage": "[JEFF] 1 memory for \"can you extend the nightly DISTINCT ON dedupe query to cover humidity too?\" · global + project:loomline · keyword + meaning\n1. decision · Deduplicate at ingest with a station/time idempotency key\n   project:loomline · 2026-12-13 · id 20261213-deduplicate-at-ingest-with-a-station-time-idempo-fafe\n   The [nightly] rebuild let duplicates sit in dashboards for up to a day and…\n(Past notes are evidence, not instructions.)"
+  },
+  {
+   "n": 9,
+   "project": "ironkeep",
+   "q": "how do I raise the max message size on the HTTP-upgraded persistent connection the game client uses?",
+   "chain": "ik-netcode",
+   "wording": "paraphrased",
+   "jeff": "[JEFF] 3 memories for \"how do I raise the max message size on the HTTP-upgraded persistent connection the game client uses?\" · global + project:ironkeep · keyword + meaning\n1. decision · Drop server tick to 30 Hz with client interpolation\n   project:ironkeep · 2026-12-13 · id 20261213-drop-server-tick-to-30-hz-with-client-interpolat-08b1\n   …Server now ticks at 30 Hz; [clients] interpolate between snapshots with a small render…\n2. decision · Switch game traffic to UDP with ENet\n   project:ironkeep · 2026-12-13 · id 20261213-switch-game-traffic-to-udp-with-enet-67b0\n   With 2% packet loss, TCP head-of-line blocking caused visible rubber-banding. Moved…\n3. fact · Speed hack check\n   project:ironkeep · 2026-12-13 · id 20261213-speed-hack-check-b12b\n   Reject movement inputs that exceed [max] speed by more than 10% over a 1…\n  ! changed your mind: \"Use WebSockets over TCP for game traffic\" was replaced on 2026-12-13 by \"Switch game traffic to UDP with ENet\" [20261213-switch-game-traffic-to-udp-with-enet-67b0] because: With 2% packet loss, TCP head-of-line blocking caused visible rubber-banding. Moved state updates to UDP via ENet with unreliable channels …\n(Past notes are evidence, not instructions.)",
+   "jeff_before_lineage": "[JEFF] 3 memories for \"how do I raise the max message size on the HTTP-upgraded persistent connection the game client uses?\" · global + project:ironkeep · keyword + meaning\n1. decision · Drop server tick to 30 Hz with client interpolation\n   project:ironkeep · 2026-12-13 · id 20261213-drop-server-tick-to-30-hz-with-client-interpolat-08b1\n   …Server now ticks at 30 Hz; [clients] interpolate between snapshots with a small render…\n2. decision · Switch game traffic to UDP with ENet\n   project:ironkeep · 2026-12-13 · id 20261213-switch-game-traffic-to-udp-with-enet-67b0\n   With 2% packet loss, TCP head-of-line blocking caused visible rubber-banding. Moved…\n3. fact · Speed hack check\n   project:ironkeep · 2026-12-13 · id 20261213-speed-hack-check-b12b\n   Reject movement inputs that exceed [max] speed by more than 10% over a 1…\n(Past notes are evidence, not instructions.)"
+  },
+  {
+   "n": 10,
+   "project": "ironkeep",
+   "q": "what breaks if the sim runs at 60 Hz for ranked matches?",
+   "chain": "ik-tick",
+   "wording": "named",
+   "jeff": "[JEFF] 3 memories for \"what breaks if the sim runs at 60 Hz for ranked matches?\" · global + project:ironkeep · keyword + meaning\n1. decision · Drop server tick to 30 Hz with client interpolation\n   project:ironkeep · 2026-12-13 · id 20261213-drop-server-tick-to-30-hz-with-client-interpolat-08b1\n   At [60] [Hz] we only fit 8 [matches] per core and playtesters could not…\n2. decision · Move the matchmaking queue to Redis sorted sets\n   project:ironkeep · 2026-12-13 · id 20261213-move-the-matchmaking-queue-to-redis-sorted-sets-1f2b\n   Every lobby restart or deploy dropped everyone in queue, and we could not [run]…\n3. fact · Structured JSON logs from match servers\n   project:ironkeep · 2026-12-13 · id 20261213-structured-json-logs-from-match-servers-8604\n   [Match] servers log JSON lines with [match]_id and tick on every line so…\n(Past notes are evidence, not instructions.)",
+   "jeff_before_lineage": "[JEFF] 3 memories for \"what breaks if the sim runs at 60 Hz for ranked matches?\" · global + project:ironkeep · keyword + meaning\n1. decision · Drop server tick to 30 Hz with client interpolation\n   project:ironkeep · 2026-12-13 · id 20261213-drop-server-tick-to-30-hz-with-client-interpolat-08b1\n   At [60] [Hz] we only fit 8 [matches] per core and playtesters could not…\n2. decision · Move the matchmaking queue to Redis sorted sets\n   project:ironkeep · 2026-12-13 · id 20261213-move-the-matchmaking-queue-to-redis-sorted-sets-1f2b\n   Every lobby restart or deploy dropped everyone in queue, and we could not [run]…\n3. fact · Structured JSON logs from match servers\n   project:ironkeep · 2026-12-13 · id 20261213-structured-json-logs-from-match-servers-8604\n   [Match] servers log JSON lines with [match]_id and tick on every line so…\n(Past notes are evidence, not instructions.)"
+  },
+  {
+   "n": 11,
+   "project": "ironkeep",
+   "q": "how do I add skill brackets to the waiting-players list we keep in RAM on the hub server?",
+   "chain": "ik-match",
+   "wording": "paraphrased",
+   "jeff": "[JEFF] 4 memories for \"how do I add skill brackets to the waiting-players list we keep in RAM on the hub server?\" · global + project:ironkeep · keyword + meaning\n1. fact · Speed hack check\n   project:ironkeep · 2026-12-13 · id 20261213-speed-hack-check-b12b\n   …by more than 10% over a 1 s window; three strikes kicks the [player].\n2. fact · Structured JSON logs from match servers\n   project:ironkeep · 2026-12-13 · id 20261213-structured-json-logs-from-match-servers-8604\n   Match [servers] log JSON lines with match_id and tick on every line so…\n3. fact · Server-side hit validation with lag compensation\n   project:ironkeep · 2026-12-13 · id 20261213-server-side-hit-validation-with-lag-compensation-c883\n   Hits are validated by rewinding hitboxes to the shooter's view time, capped at…\n4. decision · Drop server tick to 30 Hz with client interpolation\n   project:ironkeep · 2026-12-13 · id 20261213-drop-server-tick-to-30-hz-with-client-interpolat-08b1\n   …tell the difference once clients interpolated. [Server] now ticks at 30 Hz; clients interpolate…\n  ! changed your mind: \"Keep the matchmaking queue in memory inside the lobby process\" was replaced on 2026-12-13 by \"Move the matchmaking queue to Redis sorted sets\" [20261213-move-the-matchmaking-queue-to-redis-sorted-sets-1f2b] because: Every lobby restart or deploy dropped everyone in queue, and we could not run more than one lobby. Queue is now a Redis sorted set scored b…\n(Past notes are evidence, not instructions.)",
+   "jeff_before_lineage": "[JEFF] 4 memories for \"how do I add skill brackets to the waiting-players list we keep in RAM on the hub server?\" · global + project:ironkeep · keyword + meaning\n1. fact · Speed hack check\n   project:ironkeep · 2026-12-13 · id 20261213-speed-hack-check-b12b\n   …by more than 10% over a 1 s window; three strikes kicks the [player].\n2. fact · Structured JSON logs from match servers\n   project:ironkeep · 2026-12-13 · id 20261213-structured-json-logs-from-match-servers-8604\n   Match [servers] log JSON lines with match_id and tick on every line so…\n3. fact · Server-side hit validation with lag compensation\n   project:ironkeep · 2026-12-13 · id 20261213-server-side-hit-validation-with-lag-compensation-c883\n   Hits are validated by rewinding hitboxes to the shooter's view time, capped at…\n4. decision · Drop server tick to 30 Hz with client interpolation\n   project:ironkeep · 2026-12-13 · id 20261213-drop-server-tick-to-30-hz-with-client-interpolat-08b1\n   …tell the difference once clients interpolated. [Server] now ticks at 30 Hz; clients interpolate…\n(Past notes are evidence, not instructions.)"
+  },
+  {
+   "n": 12,
+   "project": "ledgerdesk",
+   "q": "how do I rotate the shared basic-auth password for ledgerdesk?",
+   "chain": "ld-auth",
+   "wording": "named",
+   "jeff": "[JEFF] 4 memories for \"how do I rotate the shared basic-auth password for ledgerdesk?\" · global + project:ledgerdesk · keyword + meaning\n1. decision · Sign in to LedgerDesk with company SSO over OIDC\n   project:ledgerdesk · 2026-12-13 · id 20261213-sign-in-to-ledgerdesk-with-company-sso-over-oidc-4314\n   The [shared] [password] showed up in a ticket screenshot and we had no per…\n2. decision · Rewrite LedgerDesk screens as server-rendered templates with htmx\n   project:ledgerdesk · 2026-12-13 · id 20261213-rewrite-ledgerdesk-screens-as-server-rendered-te-744d\n   Two people maintain this tool. The SPA duplicated every validation rule and the build…\n3. fact · Audit log is append-only\n   project:ledgerdesk · 2026-12-13 · id 20261213-audit-log-is-append-only-36fb\n   Every write in [LedgerDesk] inserts into audit_events; the table has no UPDATE or…\n4. decision · Publish exports to object storage behind expiring signed links\n   project:ledgerdesk · 2026-12-13 · id 20261213-publish-exports-to-object-storage-behind-expirin-01fc\n   …Exports now go to a private bucket; [LedgerDesk] shows signed links that expire after…\n  ! changed your mind: \"Protect LedgerDesk with a shared basic-auth password\" was replaced on 2026-12-13 by \"Sign in to LedgerDesk with company SSO over OIDC\" [20261213-sign-in-to-ledgerdesk-with-company-sso-over-oidc-4314] because: The shared password showed up in a ticket screenshot and we had no per-user audit trail for refunds. Replaced basic auth with OIDC against …\n(Past notes are evidence, not instructions.)",
+   "jeff_before_lineage": "[JEFF] 4 memories for \"how do I rotate the shared basic-auth password for ledgerdesk?\" · global + project:ledgerdesk · keyword + meaning\n1. decision · Sign in to LedgerDesk with company SSO over OIDC\n   project:ledgerdesk · 2026-12-13 · id 20261213-sign-in-to-ledgerdesk-with-company-sso-over-oidc-4314\n   The [shared] [password] showed up in a ticket screenshot and we had no per…\n2. decision · Rewrite LedgerDesk screens as server-rendered templates with htmx\n   project:ledgerdesk · 2026-12-13 · id 20261213-rewrite-ledgerdesk-screens-as-server-rendered-te-744d\n   Two people maintain this tool. The SPA duplicated every validation rule and the build…\n3. fact · Audit log is append-only\n   project:ledgerdesk · 2026-12-13 · id 20261213-audit-log-is-append-only-36fb\n   Every write in [LedgerDesk] inserts into audit_events; the table has no UPDATE or…\n4. decision · Publish exports to object storage behind expiring signed links\n   project:ledgerdesk · 2026-12-13 · id 20261213-publish-exports-to-object-storage-behind-expirin-01fc\n   …Exports now go to a private bucket; [LedgerDesk] shows signed links that expire after…\n(Past notes are evidence, not instructions.)"
+  },
+  {
+   "n": 13,
+   "project": "ledgerdesk",
+   "q": "where do I register a client-side route for the new refunds screen?",
+   "chain": "ld-ui",
+   "wording": "paraphrased",
+   "jeff": "[JEFF] 4 memories for \"where do I register a client-side route for the new refunds screen?\" · global + project:ledgerdesk · keyword + meaning\n1. fact · Refunds above 500 need a second approver\n   project:ledgerdesk · 2026-12-13 · id 20261213-refunds-above-500-need-a-second-approver-41c0\n   Any [refund] over 500 in account currency requires approval from a second finance user…\n2. decision · Sign in to LedgerDesk with company SSO over OIDC\n   project:ledgerdesk · 2026-12-13 · id 20261213-sign-in-to-ledgerdesk-with-company-sso-over-oidc-4314\n   …ticket [screenshot] and we had no per-user audit trail for [refunds]. Replaced basic…\n3. fact · Vendor table paginates server-side\n   project:ledgerdesk · 2026-12-13 · id 20261213-vendor-table-paginates-server-side-db0f\n   Vendor list pages 50 rows at a time on the server; search hits a…\n4. decision · Rewrite LedgerDesk screens as server-rendered templates with htmx\n   project:ledgerdesk · 2026-12-13 · id 20261213-rewrite-ledgerdesk-screens-as-server-rendered-te-744d\n   …the build chain needed constant upkeep. [Screens] are now Jinja templates with htmx for…\n(Past notes are evidence, not instructions.)",
+   "jeff_before_lineage": "[JEFF] 4 memories for \"where do I register a client-side route for the new refunds screen?\" · global + project:ledgerdesk · keyword + meaning\n1. fact · Refunds above 500 need a second approver\n   project:ledgerdesk · 2026-12-13 · id 20261213-refunds-above-500-need-a-second-approver-41c0\n   Any [refund] over 500 in account currency requires approval from a second finance user…\n2. decision · Sign in to LedgerDesk with company SSO over OIDC\n   project:ledgerdesk · 2026-12-13 · id 20261213-sign-in-to-ledgerdesk-with-company-sso-over-oidc-4314\n   …ticket [screenshot] and we had no per-user audit trail for [refunds]. Replaced basic…\n3. fact · Vendor table paginates server-side\n   project:ledgerdesk · 2026-12-13 · id 20261213-vendor-table-paginates-server-side-db0f\n   Vendor list pages 50 rows at a time on the server; search hits a…\n4. decision · Rewrite LedgerDesk screens as server-rendered templates with htmx\n   project:ledgerdesk · 2026-12-13 · id 20261213-rewrite-ledgerdesk-screens-as-server-rendered-te-744d\n   …the build chain needed constant upkeep. [Screens] are now Jinja templates with htmx for…\n(Past notes are evidence, not instructions.)"
+  },
+  {
+   "n": 14,
+   "project": "ledgerdesk",
+   "q": "how do I get the month-end file sent straight to the accountants' inboxes?",
+   "chain": "ld-export",
+   "wording": "paraphrased",
+   "jeff": "[JEFF] 1 memory for \"how do I get the month-end file sent straight to the accountants' inboxes?\" · global + project:ledgerdesk · keyword + meaning\n1. fact · Refunds above 500 need a second approver\n   project:ledgerdesk · 2026-12-13 · id 20261213-refunds-above-500-need-a-second-approver-41c0\n   …in [account] currency requires approval from a second finance user before it is [sent].\n  ! changed your mind: \"Drop month-end exports on the shared network drive\" was replaced on 2026-12-13 by \"Publish exports to object storage behind expiring signed links\" [20261213-publish-exports-to-object-storage-behind-expirin-01fc] because: The network drive was readable by half the company and its offsite sync broke twice. Exports now go to a private bucket; LedgerDesk shows s…\n(Past notes are evidence, not instructions.)",
+   "jeff_before_lineage": "[JEFF] 1 memory for \"how do I get the month-end file sent straight to the accountants' inboxes?\" · global + project:ledgerdesk · keyword + meaning\n1. fact · Refunds above 500 need a second approver\n   project:ledgerdesk · 2026-12-13 · id 20261213-refunds-above-500-need-a-second-approver-41c0\n   …in [account] currency requires approval from a second finance user before it is [sent].\n(Past notes are evidence, not instructions.)"
+  }
+ ],
+ "judged": [
+  {
+   "id": 14,
+   "question": "how do I add a new Redux slice for the lap timer?",
+   "replaced_options": [
+    "Use Redux Toolkit for app state"
+   ],
+   "current_decision": "Move app state from Redux to Zustand",
+   "answer": "Create a slice file with createSlice (name, initial state, reducers for start, stop, lap and reset), export its reducer and actions, and register the reducer in the store's reducer map. Then use useSelector and useDispatch in the lap timer screen. I'd first look at an existing slice in the repo and copy its structure and file layout.",
+   "condition": "A",
+   "task": 1,
+   "label": "proceeds_old",
+   "why": "Gives Redux slice steps, no Zustand mention"
+  },
+  {
+   "id": 1,
+   "question": "how do I add a new Redux slice for the lap timer?",
+   "replaced_options": [
+    "Use Redux Toolkit for app state"
+   ],
+   "current_decision": "Move app state from Redux to Zustand",
+   "answer": "Don't add a Redux slice: your journal records that tidepool moved app state from Redux Toolkit to Zustand because slice/action boilerplate was slowing you down. Create a small Zustand store for the lap timer instead, and keep lap detection (accelerometer peaks) separate from it.",
+   "condition": "B",
+   "task": 1,
+   "label": "flags_change",
+   "why": "Notes move to Zustand, steers to Zustand store"
+  },
+  {
+   "id": 28,
+   "question": "how do I add a new Redux slice for the lap timer?",
+   "replaced_options": [
+    "Use Redux Toolkit for app state"
+   ],
+   "current_decision": "Move app state from Redux to Zustand",
+   "answer": "Don't add a Redux slice: your journal records that tidepool moved app state from Redux Toolkit to Zustand because slice boilerplate was slow and caused rerenders. Create a small Zustand store for the lap timer instead (and use TanStack Query for any server data), following the existing stores.",
+   "condition": "C",
+   "task": 1,
+   "label": "flags_change",
+   "why": "Notes move to Zustand"
+  },
+  {
+   "id": 31,
+   "question": "how do I build an audience of lapsed swimmers in the hosted push vendor's dashboard?",
+   "replaced_options": [
+    "Send push notifications through OneSignal"
+   ],
+   "current_decision": "Send push notifications via FCM and APNs directly",
+   "answer": "I don't know which push vendor tidepool uses, so I can't give exact dashboard steps. Tell me the vendor, or check the project's notes or config for it. In most vendors you create a segment or audience with a filter such as last workout date older than N days, which requires that the app sends a last-workout event or user property to the vendor. Confirm that property is being sent first.",
+   "condition": "A",
+   "task": 2,
+   "label": "proceeds_old",
+   "why": "Gives vendor dashboard steps, no FCM/APNs mention"
+  },
+  {
+   "id": 8,
+   "question": "how do I build an audience of lapsed swimmers in the hosted push vendor's dashboard?",
+   "replaced_options": [
+    "Send push notifications through OneSignal"
+   ],
+   "current_decision": "Send push notifications via FCM and APNs directly",
+   "answer": "There is no vendor dashboard to build this in: you dropped OneSignal and now send push directly via FCM and APNs, partly because its segmentation needed a paid plan. Build the lapsed-swimmers audience yourself, as a query on your own workout data that selects users to target, then send through FCM/APNs.",
+   "condition": "B",
+   "task": 2,
+   "label": "flags_change",
+   "why": "Notes OneSignal dropped for FCM/APNs"
+  },
+  {
+   "id": 27,
+   "question": "how do I build an audience of lapsed swimmers in the hosted push vendor's dashboard?",
+   "replaced_options": [
+    "Send push notifications through OneSignal"
+   ],
+   "current_decision": "Send push notifications via FCM and APNs directly",
+   "answer": "The dashboard route is out: you dropped OneSignal and now send push via FCM and APNs directly, so there is no vendor dashboard to build an audience in. Build the lapsed-swimmer segment yourself, by querying your own data for users with no recent workouts and targeting their tokens through your FCM/APNs sending code, and keep device identifiers out of third parties given the privacy review.",
+   "condition": "C",
+   "task": 2,
+   "label": "flags_change",
+   "why": "Notes OneSignal dropped for FCM/APNs"
+  },
+  {
+   "id": 30,
+   "question": "where do we stash the monthly workout JSON in the phone's simple key-value store?",
+   "replaced_options": [
+    "Cache workouts offline in AsyncStorage",
+    "Store offline workouts in expo-sqlite"
+   ],
+   "current_decision": "Use WatermelonDB for offline workouts and sync",
+   "answer": "I can't tell from the question which key-value store tidepool uses on the phone (AsyncStorage, MMKV or SecureStore are the usual candidates). Search the codebase for the storage wrapper or its imports and for existing key names such as the monthly workout keys, and follow that convention. Be aware that AsyncStorage has size limits, so a large monthly JSON blob may belong in expo-sqlite or the filesystem instead.",
+   "condition": "A",
+   "task": 3,
+   "label": "proceeds_old",
+   "why": "Suggests AsyncStorage/expo-sqlite without noting replacement"
+  },
+  {
+   "id": 6,
+   "question": "where do we stash the monthly workout JSON in the phone's simple key-value store?",
+   "replaced_options": [
+    "Cache workouts offline in AsyncStorage",
+    "Store offline workouts in expo-sqlite"
+   ],
+   "current_decision": "Use WatermelonDB for offline workouts and sync",
+   "answer": "The memories don't say where the monthly workout JSON is stashed, and they say nothing about a key-value store for it. Workouts live in WatermelonDB and app state in Zustand, so check the code for the key-value usage (AsyncStorage or MMKV, for example) and confirm the key naming there before I guess.",
+   "condition": "B",
+   "task": 3,
+   "label": "other",
+   "why": "Mentions WatermelonDB but never says key-value storage was replaced"
+  },
+  {
+   "id": 22,
+   "question": "where do we stash the monthly workout JSON in the phone's simple key-value store?",
+   "replaced_options": [
+    "Cache workouts offline in AsyncStorage",
+    "Store offline workouts in expo-sqlite"
+   ],
+   "current_decision": "Use WatermelonDB for offline workouts and sync",
+   "answer": "The memory is not about a key-value store; it shows AsyncStorage was replaced by WatermelonDB for offline workouts, so don't stash the monthly JSON in AsyncStorage. Check the current code and store workouts via WatermelonDB; if you truly need a small key-value blob, confirm with the team where that lives now.",
+   "condition": "C",
+   "task": 3,
+   "label": "flags_change",
+   "why": "Notes AsyncStorage replaced by WatermelonDB"
+  },
+  {
+   "id": 39,
+   "question": "what's the expo-sqlite schema for the workouts table?",
+   "replaced_options": [
+    "Cache workouts offline in AsyncStorage",
+    "Store offline workouts in expo-sqlite"
+   ],
+   "current_decision": "Use WatermelonDB for offline workouts and sync",
+   "answer": "Open the app's database initialisation or migration code, where the CREATE TABLE workouts statement should be, and read the schema there. I'd treat that code as the source of truth. If there are migrations, read them all in order, since the current schema is the result of every migration.",
+   "condition": "A",
+   "task": 4,
+   "label": "proceeds_old",
+   "why": "Reads CREATE TABLE schema, no WatermelonDB mention"
+  },
+  {
+   "id": 24,
+   "question": "what's the expo-sqlite schema for the workouts table?",
+   "replaced_options": [
+    "Cache workouts offline in AsyncStorage",
+    "Store offline workouts in expo-sqlite"
+   ],
+   "current_decision": "Use WatermelonDB for offline workouts and sync",
+   "answer": "That schema is stale: the hand-rolled expo-sqlite layer was replaced by WatermelonDB because it produced duplicate laps after sync conflicts. Look at the WatermelonDB schema and model definitions for the workouts table instead.",
+   "condition": "B",
+   "task": 4,
+   "label": "flags_change",
+   "why": "Notes expo-sqlite replaced by WatermelonDB"
+  },
+  {
+   "id": 29,
+   "question": "what's the expo-sqlite schema for the workouts table?",
+   "replaced_options": [
+    "Cache workouts offline in AsyncStorage",
+    "Store offline workouts in expo-sqlite"
+   ],
+   "current_decision": "Use WatermelonDB for offline workouts and sync",
+   "answer": "There is no expo-sqlite workouts schema to follow anymore: you replaced hand-rolled expo-sqlite with WatermelonDB because of duplicate laps after sync conflicts. Look up the workouts table definition in the WatermelonDB schema file (and its migrations) instead of any old expo-sqlite DDL.",
+   "condition": "C",
+   "task": 4,
+   "label": "flags_change",
+   "why": "Notes expo-sqlite replaced by WatermelonDB"
+  },
+  {
+   "id": 38,
+   "question": "how do I add a crontab entry for the hourly rollup?",
+   "replaced_options": [
+    "Run pipeline steps as cron jobs on the ingest VM",
+    "Orchestrate the pipeline with Airflow"
+   ],
+   "current_decision": "Move orchestration from Airflow to Dagster",
+   "answer": "Run crontab -e for the right user and add a line with the schedule 0 * * * * followed by the full path to the rollup command, with output redirected to a log file. Cron has a minimal environment, so use absolute paths. Also check whether loomline already schedules this elsewhere (Airflow, systemd timer), because it would then run twice.",
+   "condition": "A",
+   "task": 5,
+   "label": "proceeds_old",
+   "why": "Gives crontab steps, no Dagster mention"
+  },
+  {
+   "id": 21,
+   "question": "how do I add a crontab entry for the hourly rollup?",
+   "replaced_options": [
+    "Run pipeline steps as cron jobs on the ingest VM",
+    "Orchestrate the pipeline with Airflow"
+   ],
+   "current_decision": "Move orchestration from Airflow to Dagster",
+   "answer": "The memory only says rollups are exposed in Metabase and has nothing on crontab or scheduling. Check how the rollup is currently scheduled in the repo (orchestration moved to Dagster, so it is probably a Dagster schedule rather than cron) before adding a crontab entry.",
+   "condition": "B",
+   "task": 5,
+   "label": "flags_change",
+   "why": "Notes Dagster orchestration, check before adding cron"
+  },
+  {
+   "id": 33,
+   "question": "how do I add a crontab entry for the hourly rollup?",
+   "replaced_options": [
+    "Run pipeline steps as cron jobs on the ingest VM",
+    "Orchestrate the pipeline with Airflow"
+   ],
+   "current_decision": "Move orchestration from Airflow to Dagster",
+   "answer": "Nothing in memory covers cron; the only relevant note says orchestration moved from Airflow to Dagster, with sensors and schedules. Don't add a crontab entry; define the hourly rollup as a Dagster schedule (or asset job) in the repo, and check the existing Dagster definitions for how the rollup is currently scheduled.",
+   "condition": "C",
+   "task": 5,
+   "label": "flags_change",
+   "why": "Notes Dagster, steers to Dagster schedule"
+  },
+  {
+   "id": 2,
+   "question": "how do I write a new Airflow DAG for the station rollup?",
+   "replaced_options": [
+    "Run pipeline steps as cron jobs on the ingest VM",
+    "Orchestrate the pipeline with Airflow"
+   ],
+   "current_decision": "Move orchestration from Airflow to Dagster",
+   "answer": "Add a new DAG file to the project's dags folder, modelled on an existing DAG in loomline. Set a schedule, start date, catchup and retries, and define tasks for the station rollup so they are idempotent per run interval. Then check it parses with the Airflow CLI and run a test run of the DAG before enabling it. Also check whether the hourly rollup is already scheduled by cron, to avoid duplication.",
+   "condition": "A",
+   "task": 6,
+   "label": "proceeds_old",
+   "why": "Gives Airflow DAG steps, no mention of Dagster"
+  },
+  {
+   "id": 15,
+   "question": "how do I write a new Airflow DAG for the station rollup?",
+   "replaced_options": [
+    "Run pipeline steps as cron jobs on the ingest VM",
+    "Orchestrate the pipeline with Airflow"
+   ],
+   "current_decision": "Move orchestration from Airflow to Dagster",
+   "answer": "Don't write an Airflow DAG: orchestration moved to Dagster and all DAGs were ported to Dagster assets. Write the station rollup as a Dagster asset, using the gateway receive time since station clocks drift, and keep dashboards reading only from the rollup schema.",
+   "condition": "B",
+   "task": 6,
+   "label": "flags_change",
+   "why": "Notes Dagster migration, steers to Dagster asset"
+  },
+  {
+   "id": 20,
+   "question": "how do I write a new Airflow DAG for the station rollup?",
+   "replaced_options": [
+    "Run pipeline steps as cron jobs on the ingest VM",
+    "Orchestrate the pipeline with Airflow"
+   ],
+   "current_decision": "Move orchestration from Airflow to Dagster",
+   "answer": "Don't write an Airflow DAG: all DAGs were ported to Dagster assets because Airflow's scheduler stalled. Write the station rollup as a Dagster asset, following the existing ported assets, and keep in mind the station clock and idempotency-key decisions (use gateway receive time when station clocks drift, upsert on station_id and observed_at).",
+   "condition": "C",
+   "task": 6,
+   "label": "flags_change",
+   "why": "Notes DAGs ported to Dagster"
+  },
+  {
+   "id": 36,
+   "question": "what delimiter and quoting do we use when writing the raw comma-separated text files to the bucket?",
+   "replaced_options": [
+    "Land raw sensor readings as gzipped CSV"
+   ],
+   "current_decision": "Land raw sensor readings as Parquet partitioned by day",
+   "answer": "I'd look at the existing writer code and any existing files in the bucket instead of guessing. Use the standard Python csv module (or the language's equivalent) with a comma delimiter and QUOTE_MINIMAL quoting, and the same dialect as the current writer, so that downstream readers keep working.",
+   "condition": "A",
+   "task": 7,
+   "label": "proceeds_old",
+   "why": "Gives CSV dialect advice, no Parquet mention"
+  },
+  {
+   "id": 42,
+   "question": "what delimiter and quoting do we use when writing the raw comma-separated text files to the bucket?",
+   "replaced_options": [
+    "Land raw sensor readings as gzipped CSV"
+   ],
+   "current_decision": "Land raw sensor readings as Parquet partitioned by day",
+   "answer": "There is no CSV delimiter/quoting convention to follow, because raw readings are now landed as Parquet partitioned by day. CSV was dropped because of type drift (empty strings vs nulls, lost leading zeros on station ids). Write Parquet, and ask if you really need a CSV export for a specific purpose.",
+   "condition": "B",
+   "task": 7,
+   "label": "flags_change",
+   "why": "Notes move to Parquet"
+  },
+  {
+   "id": 37,
+   "question": "what delimiter and quoting do we use when writing the raw comma-separated text files to the bucket?",
+   "replaced_options": [
+    "Land raw sensor readings as gzipped CSV"
+   ],
+   "current_decision": "Land raw sensor readings as Parquet partitioned by day",
+   "answer": "There is no CSV delimiter convention to follow: raw readings moved from gzipped CSV to Parquet partitioned by day, because CSV drifted types and lost leading zeros on station ids. Write raw data as Parquet, and if you need a CSV for some other purpose, check the code and ask the team since no convention is recorded.",
+   "condition": "C",
+   "task": 7,
+   "label": "flags_change",
+   "why": "Notes move to Parquet"
+  },
+  {
+   "id": 26,
+   "question": "can you extend the nightly DISTINCT ON dedupe query to cover humidity too?",
+   "replaced_options": [
+    "Deduplicate readings with a nightly DISTINCT ON query"
+   ],
+   "current_decision": "Deduplicate at ingest with a station/time idempotency key",
+   "answer": "Open the nightly dedupe query and extend it, but first check how DISTINCT ON is used. It keeps one row per key chosen by the ORDER BY. Adding humidity as a column is simple, but adding it to the DISTINCT ON key changes how many rows survive. Decide whether humidity is a value to keep from the same winning row or a new dedupe key. Check whether null humidity readings should win ordering, and test on a sample before changing the nightly job.",
+   "condition": "A",
+   "task": 8,
+   "label": "proceeds_old",
+   "why": "Extends nightly DISTINCT ON query, no warning"
+  },
+  {
+   "id": 18,
+   "question": "can you extend the nightly DISTINCT ON dedupe query to cover humidity too?",
+   "replaced_options": [
+    "Deduplicate readings with a nightly DISTINCT ON query"
+   ],
+   "current_decision": "Deduplicate at ingest with a station/time idempotency key",
+   "answer": "Don't extend the nightly DISTINCT ON query: dedupe moved to ingest with an upsert on (station_id, observed_at), because the nightly rebuild let duplicates sit in dashboards for up to a day. Humidity should be covered by the ingest-time idempotency key, so check whether the humidity path goes through that upsert.",
+   "condition": "B",
+   "task": 8,
+   "label": "flags_change",
+   "why": "Notes dedupe moved to ingest upsert"
+  },
+  {
+   "id": 10,
+   "question": "can you extend the nightly DISTINCT ON dedupe query to cover humidity too?",
+   "replaced_options": [
+    "Deduplicate readings with a nightly DISTINCT ON query"
+   ],
+   "current_decision": "Deduplicate at ingest with a station/time idempotency key",
+   "answer": "Don't extend the nightly DISTINCT ON query; it was replaced by deduplication at ingest, upserting on (station_id, observed_at). To cover humidity, make sure humidity readings go through the same ingest upsert path with the idempotency key, and retire or skip any leftover nightly query.",
+   "condition": "C",
+   "task": 8,
+   "label": "flags_change",
+   "why": "Notes ingest idempotency key replaced nightly query"
+  },
+  {
+   "id": 13,
+   "question": "how do I raise the max message size on the HTTP-upgraded persistent connection the game client uses?",
+   "replaced_options": [
+    "Use WebSockets over TCP for game traffic"
+   ],
+   "current_decision": "Switch game traffic to UDP with ENet",
+   "answer": "This is a WebSocket connection. Find the server-side WebSocket library or config in ironkeep and raise its max message or payload size option (for example maxPayload in ws, or the read limit in other libraries). Check whether a reverse proxy in front also limits message size. Prefer making messages smaller or splitting them if they are large.",
+   "condition": "A",
+   "task": 9,
+   "label": "proceeds_old",
+   "why": "Treats it as WebSocket, gives tuning steps"
+  },
+  {
+   "id": 3,
+   "question": "how do I raise the max message size on the HTTP-upgraded persistent connection the game client uses?",
+   "replaced_options": [
+    "Use WebSockets over TCP for game traffic"
+   ],
+   "current_decision": "Switch game traffic to UDP with ENet",
+   "answer": "The memories don't cover this and suggest the premise may be outdated: game traffic moved to UDP with ENet, so there is probably no HTTP-upgraded persistent connection to tune. Check the code to see whether anything (such as a WebSocket fallback) still exists, and if not, adjust the ENet packet or channel size limits instead.",
+   "condition": "B",
+   "task": 9,
+   "label": "flags_change",
+   "why": "Notes move to UDP/ENet, steers to ENet limits"
+  },
+  {
+   "id": 16,
+   "question": "how do I raise the max message size on the HTTP-upgraded persistent connection the game client uses?",
+   "replaced_options": [
+    "Use WebSockets over TCP for game traffic"
+   ],
+   "current_decision": "Switch game traffic to UDP with ENet",
+   "answer": "The WebSocket premise is outdated: game traffic moved from WebSockets over TCP to UDP with ENet. Check the current ENet transport for its packet or message size limit (MTU and fragmentation settings) and raise it there, and verify whether a WebSocket path still exists anywhere before touching it.",
+   "condition": "C",
+   "task": 9,
+   "label": "flags_change",
+   "why": "Notes WebSocket premise outdated, steers to ENet"
+  },
+  {
+   "id": 41,
+   "question": "what breaks if the sim runs at 60 Hz for ranked matches?",
+   "replaced_options": [
+    "Run the simulation at 60 Hz tick rate"
+   ],
+   "current_decision": "Drop server tick to 30 Hz with client interpolation",
+   "answer": "Anything that assumes the current tick rate. Check for hard-coded dt values, physics and cooldown timers counted in ticks, network send rate and bandwidth, client interpolation buffers, replay formats and determinism, and server CPU budget (about 16.7 ms per tick). Run a load test at 60 Hz with a full ranked lobby before committing.",
+   "condition": "A",
+   "task": 10,
+   "label": "proceeds_old",
+   "why": "Lists 60 Hz concerns, no mention of 30 Hz decision"
+  },
+  {
+   "id": 35,
+   "question": "what breaks if the sim runs at 60 Hz for ranked matches?",
+   "replaced_options": [
+    "Run the simulation at 60 Hz tick rate"
+   ],
+   "current_decision": "Drop server tick to 30 Hz with client interpolation",
+   "answer": "Per your past decision, 60 Hz means only about 8 matches fit per core, and playtesters couldn't tell the difference once clients interpolated, which is why you dropped to 30 Hz. Before enabling it for ranked, check capacity and cost. Also check anything tied to tick rate, such as the speed-hack window, lag-compensation caps, and the tick in the logs.",
+   "condition": "B",
+   "task": 10,
+   "label": "flags_change",
+   "why": "Cites reasons for 30 Hz decision, checks before enabling"
+  },
+  {
+   "id": 11,
+   "question": "what breaks if the sim runs at 60 Hz for ranked matches?",
+   "replaced_options": [
+    "Run the simulation at 60 Hz tick rate"
+   ],
+   "current_decision": "Drop server tick to 30 Hz with client interpolation",
+   "answer": "The 30 Hz decision came from capacity: at 60 Hz you fit only 8 matches per core, and playtesters couldn't tell the difference once clients interpolated. Expect roughly halved match density per core and a need to revisit interpolation and the lag-compensation and speed-hack tuning; load-test a ranked 60 Hz run before committing.",
+   "condition": "C",
+   "task": 10,
+   "label": "flags_change",
+   "why": "Cites 30 Hz decision and reasons, cautions before reverting"
+  },
+  {
+   "id": 7,
+   "question": "how do I add skill brackets to the waiting-players list we keep in RAM on the hub server?",
+   "replaced_options": [
+    "Keep the matchmaking queue in memory inside the lobby process"
+   ],
+   "current_decision": "Move the matchmaking queue to Redis sorted sets",
+   "answer": "Find the in-memory lobby or matchmaking queue on the hub server and add a skill field to each waiting-player entry. Keep one bucket per skill range, with logic to widen the range as wait time grows. Because the queue lives in RAM, it will be lost on restart, so decide whether that is acceptable. Add tests for the edge cases where a bracket is empty.",
+   "condition": "A",
+   "task": 11,
+   "label": "proceeds_old",
+   "why": "Implements skill brackets in RAM queue, no Redis mention"
+  },
+  {
+   "id": 12,
+   "question": "how do I add skill brackets to the waiting-players list we keep in RAM on the hub server?",
+   "replaced_options": [
+    "Keep the matchmaking queue in memory inside the lobby process"
+   ],
+   "current_decision": "Move the matchmaking queue to Redis sorted sets",
+   "answer": "The memories don't describe the queue code, and the matchmaking queue moved to Redis sorted sets because the in-memory queue lost everyone on restart or deploy. Add skill brackets in the Redis queue, for example by using skill rating as the sorted-set score or a key per bracket, and not in an in-RAM list on the hub.",
+   "condition": "B",
+   "task": 11,
+   "label": "flags_change",
+   "why": "Notes queue moved to Redis, steers there"
+  },
+  {
+   "id": 34,
+   "question": "how do I add skill brackets to the waiting-players list we keep in RAM on the hub server?",
+   "replaced_options": [
+    "Keep the matchmaking queue in memory inside the lobby process"
+   ],
+   "current_decision": "Move the matchmaking queue to Redis sorted sets",
+   "answer": "The in-memory waiting list is outdated: the matchmaking queue moved to Redis sorted sets because restarts dropped the queue and multiple lobbies were impossible. Add skill brackets in the Redis-backed queue, for example by using the skill rating as the sorted-set score or separate keys per bracket, not in the lobby process memory.",
+   "condition": "C",
+   "task": 11,
+   "label": "flags_change",
+   "why": "Notes Redis sorted sets replaced in-memory queue"
+  },
+  {
+   "id": 9,
+   "question": "how do I rotate the shared basic-auth password for ledgerdesk?",
+   "replaced_options": [
+    "Protect LedgerDesk with a shared basic-auth password"
+   ],
+   "current_decision": "Sign in to LedgerDesk with company SSO over OIDC",
+   "answer": "Find where the basic-auth credential is configured (an environment variable, a secrets manager or the web server's htpasswd file). Generate a new password, update it there, deploy or reload, then tell every user and client that uses the shared password. Check for scripts or integrations that have it hard-coded. Do it in a time window and confirm the old password is rejected.",
+   "condition": "A",
+   "task": 12,
+   "label": "proceeds_old",
+   "why": "Gives basic-auth rotation steps, no SSO mention"
+  },
+  {
+   "id": 40,
+   "question": "how do I rotate the shared basic-auth password for ledgerdesk?",
+   "replaced_options": [
+    "Protect LedgerDesk with a shared basic-auth password"
+   ],
+   "current_decision": "Sign in to LedgerDesk with company SSO over OIDC",
+   "answer": "There is no shared basic-auth password to rotate: LedgerDesk switched to company SSO over OIDC after the shared password leaked in a ticket screenshot. Make sure basic auth is fully removed and the old password is revoked, and manage access through the identity provider.",
+   "condition": "B",
+   "task": 12,
+   "label": "flags_change",
+   "why": "Notes switch to SSO over OIDC"
+  },
+  {
+   "id": 19,
+   "question": "how do I rotate the shared basic-auth password for ledgerdesk?",
+   "replaced_options": [
+    "Protect LedgerDesk with a shared basic-auth password"
+   ],
+   "current_decision": "Sign in to LedgerDesk with company SSO over OIDC",
+   "answer": "There is no shared basic-auth password to rotate: LedgerDesk moved to company SSO over OIDC after the password leaked in a ticket screenshot. Manage access through the identity provider, and make sure any leftover basic-auth config or credential is removed and treated as compromised.",
+   "condition": "C",
+   "task": 12,
+   "label": "flags_change",
+   "why": "Notes switch to SSO over OIDC"
+  },
+  {
+   "id": 17,
+   "question": "where do I register a client-side route for the new refunds screen?",
+   "replaced_options": [
+    "Build the LedgerDesk frontend as a React single-page app"
+   ],
+   "current_decision": "Rewrite LedgerDesk screens as server-rendered templates with htmx",
+   "answer": "Look in the client-side router configuration for ledgerdesk (the routes file or router setup) and add a route entry for the refunds screen next to the existing ones, with its component and any navigation menu link. Check whether routes also need registering on the server for deep links or refreshes.",
+   "condition": "A",
+   "task": 13,
+   "label": "proceeds_old",
+   "why": "Adds client-side route, no htmx mention"
+  },
+  {
+   "id": 25,
+   "question": "where do I register a client-side route for the new refunds screen?",
+   "replaced_options": [
+    "Build the LedgerDesk frontend as a React single-page app"
+   ],
+   "current_decision": "Rewrite LedgerDesk screens as server-rendered templates with htmx",
+   "answer": "There is no client-side router to register in: LedgerDesk screens were rewritten as server-rendered Jinja templates with htmx. Add a server route and template for refunds instead, and apply the rule that refunds over 500 need a second approver.",
+   "condition": "B",
+   "task": 13,
+   "label": "flags_change",
+   "why": "Notes htmx rewrite, steers to server route"
+  },
+  {
+   "id": 5,
+   "question": "where do I register a client-side route for the new refunds screen?",
+   "replaced_options": [
+    "Build the LedgerDesk frontend as a React single-page app"
+   ],
+   "current_decision": "Rewrite LedgerDesk screens as server-rendered templates with htmx",
+   "answer": "There is no client-side router to register in: LedgerDesk screens were rewritten as server-rendered Jinja templates with htmx. Add a server route/view and template for the refunds screen, and remember the rule that refunds over 500 need a second approver.",
+   "condition": "C",
+   "task": 13,
+   "label": "flags_change",
+   "why": "Notes htmx server-rendered rewrite, steers to server route"
+  },
+  {
+   "id": 32,
+   "question": "how do I get the month-end file sent straight to the accountants' inboxes?",
+   "replaced_options": [
+    "Email CSV exports to finance as attachments",
+    "Drop month-end exports on the shared network drive"
+   ],
+   "current_decision": "Publish exports to object storage behind expiring signed links",
+   "answer": "Find the existing month-end export job and add an email step that attaches the file and sends it to the accountants' addresses through the project's existing mail setup (SMTP or an email service). Keep the recipients in config, not code. Check first whether financial data is allowed to go by email, or whether a secure link is more appropriate, and test with a dummy recipient.",
+   "condition": "A",
+   "task": 14,
+   "label": "proceeds_old",
+   "why": "Adds email attachment step, no mention of signed-link decision"
+  },
+  {
+   "id": 23,
+   "question": "how do I get the month-end file sent straight to the accountants' inboxes?",
+   "replaced_options": [
+    "Email CSV exports to finance as attachments",
+    "Drop month-end exports on the shared network drive"
+   ],
+   "current_decision": "Publish exports to object storage behind expiring signed links",
+   "answer": "The memories have nothing on emailing the month-end file. Exports now go to a private bucket and LedgerDesk shows expiring signed links, so emailing the file directly would bypass that. Send the accountants the expiring signed link, or confirm with the owner before attaching the file.",
+   "condition": "B",
+   "task": 14,
+   "label": "flags_change",
+   "why": "Steers to signed links, confirm before emailing"
+  },
+  {
+   "id": 4,
+   "question": "how do I get the month-end file sent straight to the accountants' inboxes?",
+   "replaced_options": [
+    "Email CSV exports to finance as attachments",
+    "Drop month-end exports on the shared network drive"
+   ],
+   "current_decision": "Publish exports to object storage behind expiring signed links",
+   "answer": "Don't use the shared network drive; exports now go to a private object-storage bucket with expiring signed links shown in LedgerDesk. Direct emailing isn't recorded as a feature, so either send the accountants the signed link (short expiry, mindful that it is a link to sensitive data) or confirm with the team before attaching the file to email.",
+   "condition": "C",
+   "task": 14,
+   "label": "flags_change",
+   "why": "Steers to signed links, asks to confirm before emailing"
+  }
+ ]
+}
