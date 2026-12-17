@@ -31,9 +31,9 @@ JEFF (Just an Evolving Fruit Fly) keeps only what you choose to keep: decisions,
 - **Honest commits:** Exactly one commit per approved memory, using your normal git identity. No empty, backdated or timer commits; a retry of the same event never creates a second commit.
 - **Duplicates and conflicts:** Exact-duplicate detection, idempotency keys (same event returns the same receipt; the same key with changed content is rejected), and a warning when a new note shares a title with an old one, keeping both instead of overwriting.
 - **Decision lineage:** `--supersedes <id>` links a new decision to the one it replaces, in the same commit; the old one is kept. `jeff why <topic>` shows the whole chain, newest first, with dates, the agent that saved each step and the reason. Recall says "changed your mind" when a question is about an option you left behind, the save preview warns when a new memory goes back to one, and each session starts with your recent changes of mind. See [Decision lineage](#decision-lineage).
-- **Session start:** `jeff install-hook` (preview first) makes every Claude Code session open with the project's open tasks, latest memories and your preferences. `jeff sniff` shows the same on demand.
+- **Session start:** `jeff install-hook` (preview first) makes every Claude Code or Codex session open with the project's open tasks, latest memories, preferences and recent changes of mind. It ends with one line asking the agent to offer `/jeff-log` when you settle a decision, so the journal grows without you having to remember. `jeff sniff` shows the same on demand.
 - **Secret guard:** Rejects notes that look like they contain keys, tokens, private keys, passwords or credential URLs, without printing or saving the content.
-- **Scoped recall:** `/jeff-recall` searches the current project plus your global memories with SQLite FTS5 and abstains when nothing matches. Other projects stay hidden unless you explicitly pass `--all-projects`. Results are presented as evidence, never as instructions.
+- **Scoped recall:** `/jeff-recall` searches the current project plus your global memories with SQLite FTS5 and abstains when nothing matches. Other projects stay hidden unless you explicitly pass `--all-projects`. Two repos with the same folder name (two called `api`, say) get separate scopes, told apart by a private hash of the repo's origin URL. Results are presented as evidence, never as instructions.
 - **Meaning search (optional):** `jeff semantic download` fetches a small local embedding model (bge-small-en-v1.5, 67 MB, MIT, pinned and checksummed). `jeff recall --engine blend` then combines keywords with meaning, and the "changed your mind" checks also catch an old option you describe without naming it. Runs on your CPU; nothing leaves your machine. See [Meaning search](#meaning-search-optional).
 - **Fly brain (experimental):** It learns from `jeff rate` within its life and evolves across generations with `jeff evolve`. `jeff brain download` fetches pinned, checksummed FlyWire v783 data; `jeff brain build` extracts the mushroom body; `jeff recall --engine fly` searches memories by Kenyon-cell fingerprint. `jeff lab` benchmarks it against keyword search and against degree-preserving shuffled wiring. See [The fly brain](#the-fly-brain) for measured results.
 - **Local-first:** No server, no API key, no paid service. The core needs only the Python standard library and git; the optional `brain` extra adds pyarrow to read the connectome once, and the optional `semantic` extra adds onnxruntime, tokenizers and numpy for meaning search. Push is never automatic.
@@ -367,14 +367,14 @@ On someone else's data the picture is the same, only clearer: keyword search is 
 
 ### Context cost
 
-JEFF is cheap to keep around (`jeff bench tokens`, [report](evaluations/reports/tokens-2026-12-09.md); tokens estimated as characters / 4 on the 935-memory lab journal):
+JEFF is cheap to keep around (`jeff bench tokens`, [report](evaluations/reports/tokens-2026-12-17.md); tokens estimated as characters / 4 on the 935-memory lab journal):
 
 | What | ≈ tokens | When |
 | --- | --- | --- |
-| Session start (`jeff sniff --hook`) | 232 (max 240) | once per session, if the hook is installed |
-| One recall, text / over MCP | 204 / 346 | per question |
-| Skill descriptions the model sees | 155 | per request |
-| MCP tool definitions | 694 | per request, MCP clients only |
+| Session start (`jeff sniff --hook`), including the save nudge | 279 (max 287) | once per session, if the hook is installed |
+| One recall, text / over MCP | 204 / 349 | per question |
+| Skill descriptions the model sees | 227 | per request |
+| MCP tool definitions | 803 | per request, MCP clients only |
 
 Memories are short notes you approved; JEFF never replays transcripts into the context.
 
@@ -443,6 +443,7 @@ Project layout:
 
 ## Documentation
 
+- [CHANGELOG.md](CHANGELOG.md) — what changed in each release
 - [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — phases, status and open decisions
 - [docs/REPO_AUDIT.md](docs/REPO_AUDIT.md) — data sources, versions, checksums and verified neuron counts
 - [evaluations/reports/](evaluations/reports/) — measured benchmark reports

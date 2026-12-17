@@ -66,7 +66,7 @@ wiring, and results are published whether the fly wins or loses.
 ## Phase 3d: public evidence
 
 - [x] `jeff bench locomo`: pinned, checksummed LoCoMo; keyword R@10 0.69, fly 0.29 vs shuffled 0.30, hybrid 0.64 (chance 0.03)
-- [x] `jeff bench tokens`: session start ≈232 tokens, recall ≈204 (text) / 346 (MCP, compact JSON)
+- [x] `jeff bench tokens`: session start ≈279 tokens (with the save nudge), recall ≈204 (text) / 349 (MCP, compact JSON)
 - [x] Prior fly-wiring work cited; JEFF's result presented as an independent replication
 - [ ] LongMemEval (≈280 MB; needs the owner's approval to download)
 
@@ -90,6 +90,10 @@ wiring, and results are published whether the fly wins or loses.
 
 ## Engineering
 
+- [x] Same-named repos get separate project scopes (private repo-id hash; older memories keep their scope)
+- [x] Session start nudges the agent to offer `/jeff-log` (approval still required)
+- [x] CHANGELOG and v0.2.0
+- [ ] Publish to PyPI (owner's approval; `jeff` is likely taken)
 - [x] Tests on every push (GitHub Actions: Ubuntu 3.11/3.13, Windows 3.12); no data downloaded in CI
 
 ## Phase 4: compass, forgetting, sleep
