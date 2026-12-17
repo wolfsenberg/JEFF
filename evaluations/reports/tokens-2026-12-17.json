@@ -1,0 +1,46 @@
+{
+ "benchmark": "context cost",
+ "date": "2026-12-17",
+ "memories": 935,
+ "queries": 49,
+ "projects": 3,
+ "method": "approx tokens = characters / 4",
+ "rows": {
+  "Session start (`jeff sniff --hook`), once per session": {
+   "n": 3,
+   "mean": 279,
+   "p95": 287,
+   "max": 287
+  },
+  "One recall (`/jeff-recall`, text)": {
+   "n": 49,
+   "mean": 204,
+   "p95": 264,
+   "max": 265
+  },
+  "One recall (`jeff_recall` over MCP, JSON)": {
+   "n": 49,
+   "mean": 349,
+   "p95": 441,
+   "max": 444
+  },
+  "Descriptions of the 4 model-invocable skills (always in context)": {
+   "n": 1,
+   "mean": 227,
+   "p95": 227,
+   "max": 227
+  },
+  "One skill body (only when invoked), largest": {
+   "n": 1,
+   "mean": 692,
+   "p95": 692,
+   "max": 692
+  },
+  "MCP tool definitions (per request, MCP clients only)": {
+   "n": 1,
+   "mean": 803,
+   "p95": 803,
+   "max": 803
+  }
+ }
+}

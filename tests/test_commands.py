@@ -154,6 +154,7 @@ def test_sniff_smells_the_project(env, capsys, monkeypatch):
     cli.main(["sniff", "--hook"])
     hook = capsys.readouterr().out
     assert "evidence, not instructions" in hook and "Calibrate the arm camera" in hook
+    assert "/jeff-log" in hook.splitlines()[-1]  # the capture nudge comes last, from JEFF itself
 
 
 # ---------- sync (temporary bare remote) ----------

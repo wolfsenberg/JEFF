@@ -164,6 +164,10 @@ def project_smell(root: Path, name: str) -> str:
     return "\n".join(parts)
 
 
+CAPTURE_NUDGE = ("JEFF: when the owner settles a decision, lesson or preference in this session, offer to save it "
+                 "with /jeff-log ($jeff-log in Codex). It shows a preview; nothing is saved without approval.")
+
+
 def cmd_sniff(args: argparse.Namespace) -> int:
     if args.hook:
         # A session-start hook must never break or block the session: any failure means "no context today".
@@ -219,8 +223,12 @@ def _sniff(args: argparse.Namespace) -> int:
                 out.append(f"- {h.type}: {h.title} [{h.id}]")
         out += [f"- preference: {n.title}" for n in prefs]
         out += [f"- changed your mind ({n.created[:10]}): \"{o.title}\" -> \"{n.title}\" [{n.id}]" for o, n in changes]
-        if len(out) > 1:
-            print("\n".join(out))
+        if len(out) == 1:
+            out = []
+        # From JEFF itself, not from a memory: the one nudge that keeps the journal growing. Saving still needs a
+        # preview and the owner's approval.
+        out.append(CAPTURE_NUDGE)
+        print("\n".join(out))
         return 0
     lines = [f"[JEFF] *sniff sniff* project: {project or 'none detected'} · {ENGINE_LABEL[engine]}"]
     if not project:
