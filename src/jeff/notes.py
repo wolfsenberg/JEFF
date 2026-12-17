@@ -27,6 +27,7 @@ class Note:
     hash: str = ""
     path: Path | None = None
     supersedes: str = ""  # id of the memory this one replaced (decision lineage)
+    repo: str = ""  # private id of the git repo a project memory came from (tells same-named repos apart)
 
 
 class NoteParseError(ValueError):
@@ -71,6 +72,7 @@ def render(note: Note) -> str:
         f"status: {note.status}",
         f"hash: {note.hash}",
         *([f"supersedes: {note.supersedes}"] if note.supersedes else []),
+        *([f"repo: {note.repo}"] if note.repo else []),
         "---",
         "",
         f"# {note.title}",
@@ -116,4 +118,5 @@ def parse(text: str, path: Path | None = None) -> Note:
         hash=meta.get("hash") or content_hash(title, body),
         path=path,
         supersedes=meta.get("supersedes", ""),
+        repo=meta.get("repo", ""),
     )

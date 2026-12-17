@@ -81,3 +81,29 @@ def dirty_files(repo: Path) -> list[str]:
         return [line[3:] for line in run(repo, "status", "--porcelain").splitlines() if line]
     except GitError:
         return []
+
+
+def repo_identity(top: Path) -> str | None:
+    """A stable, private id for a repo: a hash of its normalized origin URL (so every clone agrees), else of its
+    first commit. Only the hash is stored, never the URL."""
+    import hashlib
+    import re
+
+    try:
+        url = run(top, "config", "--get", "remote.origin.url").strip()
+    except (GitError, FileNotFoundError, NotADirectoryError):
+        url = ""
+    if url:
+        u = re.sub(r"^[a-z][a-z0-9+.-]*://", "", url.strip().lower())  # scheme
+        u = re.sub(r"^[^@/]+@", "", u)  # user or credentials
+        u = re.sub(r"^([^/:]+):(?!\d)", r"\1/", u)  # scp form host:owner/repo
+        source = re.sub(r"(\.git)?/*$", "", u)
+    else:
+        try:
+            roots = run(top, "rev-list", "--max-parents=0", "HEAD").split()
+        except (GitError, FileNotFoundError, NotADirectoryError):
+            return None
+        if not roots:
+            return None
+        source = "root:" + sorted(roots)[0]
+    return hashlib.sha256(source.encode("utf-8")).hexdigest()[:12]

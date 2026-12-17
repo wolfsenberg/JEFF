@@ -31,14 +31,47 @@ def emit(args: argparse.Namespace, data: Any, text: str) -> None:
     print(json.dumps(data, indent=2, ensure_ascii=False) if getattr(args, "json", False) else text)
 
 
+DETECTED_REPO: dict[str, str] = {}  # private repo id of the project detected in this process, if any
+
+
 def detect_project(args: argparse.Namespace, journal_root: Path) -> str | None:
+    """The project name: --project, else the git repo's folder name. If another repo with the same folder name
+    already has memories, this one gets its own scope, `<name>-<6 characters of its repo id>`, so two repos called
+    `api` never share memories. Memories saved before repo ids existed keep the plain name."""
+    DETECTED_REPO.clear()
     if getattr(args, "project", None):
         return slugify(args.project, 64)
     top = gitops.toplevel(Path.cwd())
     # A repo at the home folder (dotfiles) or the journal itself is not a project.
-    if top and top not in (journal_root.resolve(), Path.home().resolve()):
-        return slugify(top.name, 64)
-    return None
+    if not top or top in (journal_root.resolve(), Path.home().resolve()):
+        return None
+    name = slugify(top.name, 64)
+    ident = gitops.repo_identity(top)
+    if not ident:
+        return name
+    DETECTED_REPO["id"] = ident
+    owners = _scope_owners(journal_root, f"project:{name}")
+    if owners and ident not in owners:
+        return slugify(f"{name}-{ident[:6]}", 64)
+    return name
+
+
+def _scope_owners(journal_root: Path, scope: str) -> set[str]:
+    """Repo ids recorded on memories in this scope (memories saved before repo ids existed record none)."""
+    notes_dir = journal_root / "notes"
+    if not notes_dir.is_dir():
+        return set()
+    owners = set()
+    for f in notes_dir.rglob("*.md"):
+        try:
+            head = f.read_text(encoding="utf-8").split("\n---", 1)[0]
+        except OSError:
+            continue
+        if f"\nscope: {scope}\n" in head + "\n":
+            for line in head.splitlines():
+                if line.startswith("repo: "):
+                    owners.add(line[6:].strip())
+    return owners
 
 
 def streak(days: list[str]) -> int:
@@ -209,6 +242,7 @@ def cmd_log(args: argparse.Namespace) -> int:
     j.require()
     payload = _log_payload(args)
     project = detect_project(args, cfg.journal)
+    j.repo = DETECTED_REPO.get("id", "")
 
     if not args.apply:
         plan = j.plan(payload, project)

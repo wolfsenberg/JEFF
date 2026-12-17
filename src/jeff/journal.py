@@ -71,6 +71,7 @@ def _key_and_hash(payload: Any) -> tuple[str, str]:
 class Journal:
     def __init__(self, cfg: Config):
         self.cfg = cfg
+        self.repo = ""  # set by the CLI: private id of the repo new project memories come from
         self.root = cfg.journal
         self.bad_files: list[str] = []
 
@@ -260,6 +261,7 @@ class Journal:
         return Note(
             id=N.make_id(created, title, h), type=kind, title=title, body=body, scope=scope,
             tags=tags, source=source, created=created, status="active", hash=h,
+            repo=self.repo if scope.startswith("project:") else "",
         )
 
     def apply(self, payload: Any, project: str | None) -> dict[str, Any]:
