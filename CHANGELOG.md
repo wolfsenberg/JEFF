@@ -2,6 +2,13 @@
 
 All notable changes to JEFF. Measured results live in [evaluations/reports](evaluations/reports/).
 
+## 0.2.1 (2026-12-17)
+
+- First release on PyPI as `jeff-memory`: `uv tool install jeff-memory` or `pipx install jeff-memory`. The command is
+  still `jeff`.
+- The synthetic evaluation case sets ship with the package, so `jeff lab` and `jeff bench` work from an install.
+- Install hints now name the right package: `jeff-memory[semantic]`.
+
 ## 0.2.0 (2026-12-17)
 
 ### Decision lineage

@@ -323,7 +323,7 @@ def semantic_state(cfg: config.Config) -> str:
     from . import semantic
 
     if not semantic.available():
-        return "off (optional: pip install 'jeff[semantic]', then jeff semantic download)"
+        return "off (optional: pip install 'jeff-memory[semantic]', then jeff semantic download)"
     if not semantic.installed(cfg.home):
         return "off (run: jeff semantic download, ~67 MB)"
     return f"ready: {semantic.MODEL['name']} on this machine · use --engine semantic or blend"
@@ -336,7 +336,7 @@ def cmd_semantic(args: argparse.Namespace) -> int:
     m = semantic.MODEL
     if args.action == "download":
         if not semantic.available():
-            raise JeffError("SEMANTIC_UNAVAILABLE", "install the extra first: pip install 'jeff[semantic]'")
+            raise JeffError("SEMANTIC_UNAVAILABLE", "install the extra first: pip install 'jeff-memory[semantic]'")
         say(f"[JEFF] Fetching {m['name']} ({m['license']}) from {m['repo']} @ {m['commit'][:7]}, checked by SHA-256.")
         semantic.download(cfg.home, log=say)
     checks = semantic.verify(cfg.home) if semantic.installed(cfg.home) else {}
@@ -572,7 +572,7 @@ def cmd_lab(args: argparse.Namespace) -> int:
         raise JeffError("SIMULATION_UNAVAILABLE", "fly brain not built. Run: jeff brain download, then jeff brain build")
     from .brain.lab import run_lab
 
-    cases = Path(args.cases) if args.cases else Path(__file__).resolve().parents[2] / "evaluations" / "cases" / "recall_v1.json"
+    cases = Path(args.cases) if args.cases else config.case_file("recall_v1.json")
     if not cases.exists():
         raise JeffError("INVALID_INPUT", f"case set not found: {cases}")
     out = Path(args.out) if args.out else cfg.home / "lab"
@@ -599,7 +599,7 @@ def cmd_evolve(args: argparse.Namespace) -> int:
         raise JeffError("INVALID_INPUT", "--population must be 2-50 and --generations 1-30")
     from .brain.evolve import run_evolve
 
-    cases = Path(args.cases) if args.cases else Path(__file__).resolve().parents[2] / "evaluations" / "cases" / "recall_v1.json"
+    cases = Path(args.cases) if args.cases else config.case_file("recall_v1.json")
     if not cases.exists():
         raise JeffError("INVALID_INPUT", f"case set not found: {cases}")
     out = Path(args.out) if args.out else cfg.home / "lab"

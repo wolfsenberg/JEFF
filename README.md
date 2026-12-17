@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/logos/readme-centered-white.svg">
-    <img src="brand/logos/readme-centered-black.svg" alt="JEFF: Just an Evolving Fruit Fly" width="460">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wolfsenberg/JEFF/main/brand/logos/readme-centered-white.svg">
+    <img src="https://raw.githubusercontent.com/wolfsenberg/JEFF/main/brand/logos/readme-centered-black.svg" alt="JEFF: Just an Evolving Fruit Fly" width="460">
   </picture>
 </p>
 
@@ -180,7 +180,20 @@ jeff log --type decision --title "Use Postgres for Atlas" --body "We need row-le
 
 The commands work the same in PowerShell, Git Bash, macOS Terminal and Linux shells.
 
-### With uv
+### From PyPI
+
+```sh
+uv tool install jeff-memory             # or: pipx install jeff-memory
+# with meaning search: uv tool install "jeff-memory[semantic]"
+jeff init --journal ~/jeff-journal
+jeff install-skills --codex             # every /jeff-* skill, for Claude Code and Codex
+jeff install-hook                       # optional: preview a session-start hook (add --apply to install)
+jeff doctor
+```
+
+The package is called `jeff-memory`; the command is `jeff`.
+
+### From source, with uv
 
 ```sh
 git clone https://github.com/wolfsenberg/JEFF.git
@@ -193,7 +206,7 @@ jeff install-hook                 # optional: preview a session-start hook (add 
 jeff doctor
 ```
 
-### With pip
+### From source, with pip
 
 ```sh
 git clone https://github.com/wolfsenberg/JEFF.git

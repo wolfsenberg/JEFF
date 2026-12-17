@@ -1,17 +1,36 @@
 [project]
-name = "jeff"
-version = "0.2.0"
-description = "JEFF (Just an Evolving Fruit Fly): a git-native second brain for AI coding agents, searched by real fruit-fly wiring."
+name = "jeff-memory"
+version = "0.2.1"
+description = "JEFF (Just an Evolving Fruit Fly): a git-native memory for AI coding agents that keeps only what you approve and remembers why you changed your mind."
 readme = "README.md"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
+authors = [{ name = "wolfsenberg" }]
+keywords = ["ai-agents", "memory", "mcp", "claude-code", "codex", "git", "semantic-search", "decision-records", "connectome"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 brain = ["pyarrow>=26,<27"]
 semantic = ["onnxruntime>=1.32,<2", "tokenizers>=0.23,<0.24", "numpy>=2.5,<3"]
+
+[project.urls]
+Homepage = "https://github.com/wolfsenberg/JEFF"
+Changelog = "https://github.com/wolfsenberg/JEFF/blob/main/CHANGELOG.md"
+Issues = "https://github.com/wolfsenberg/JEFF/issues"
 
 [project.scripts]
 jeff = "jeff.cli:main"
@@ -22,6 +41,13 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/jeff"]
+
+# Synthetic case sets (no personal or third-party data) so `jeff lab` and `jeff bench` work from an install.
+[tool.hatch.build.targets.wheel.force-include]
+"evaluations/cases" = "jeff/cases"
+
+[tool.hatch.build.targets.sdist]
+include = ["src/jeff", "tests", "evaluations/cases", "README.md", "CHANGELOG.md", "LICENSE", "pyproject.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

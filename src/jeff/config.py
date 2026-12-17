@@ -78,3 +78,10 @@ def save(cfg: Config) -> None:
     # json.dumps yields a valid TOML basic string for a plain path.
     text = "[journal]\npath = " + json.dumps(cfg.journal.as_posix()) + "\n"
     cfg.config_file.write_text(text, encoding="utf-8", newline="\n")
+
+
+def case_file(name: str) -> Path:
+    """A bundled evaluation case set: from the repo checkout when there is one, else from the installed package."""
+    here = Path(__file__).resolve().parent
+    repo = here.parents[1] / "evaluations" / "cases" / name
+    return repo if repo.exists() else here / "cases" / name

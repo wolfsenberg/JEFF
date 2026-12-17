@@ -514,7 +514,7 @@ def cmd_bench(args: argparse.Namespace) -> int:
     if args.suite == "lineage":
         from .bench_lineage import run_lineage
 
-        cases = Path(args.cases) if args.cases else Path(__file__).resolve().parents[2] / "evaluations" / "cases" / "lineage_v1.json"
+        cases = Path(args.cases) if args.cases else config.case_file("lineage_v1.json")
         out = Path(args.out) if args.out else cfg.home / "lab"
         from . import semantic
 
@@ -531,14 +531,14 @@ def cmd_bench(args: argparse.Namespace) -> int:
         enc = semantic.load(cfg.home)
         if enc is None:
             raise JeffError("SEMANTIC_UNAVAILABLE", "meaning search not set up. Run: jeff semantic download")
-        cases = Path(args.cases) if args.cases else Path(__file__).resolve().parents[2] / "evaluations" / "cases" / "recall_v1.json"
+        cases = Path(args.cases) if args.cases else config.case_file("recall_v1.json")
         out = Path(args.out) if args.out else cfg.home / "lab"
         say("[JEFF] Meaning vs keywords: local embeddings against BM25 (lab set + LoCoMo).")
         report = run_semantic(enc, cases, cfg.home, out, log=say)
         say(report.read_text(encoding="utf-8"))
         return 0
     if args.suite == "tokens":
-        cases = Path(__file__).resolve().parents[2] / "evaluations" / "cases" / "recall_v1.json"
+        cases = config.case_file("recall_v1.json")
         out = Path(args.out) if args.out else cfg.home / "lab"
         say("[JEFF] Context cost: how many tokens JEFF adds to an agent's context…")
         report = run_tokens(cases, out, log=say)
