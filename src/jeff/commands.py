@@ -351,25 +351,76 @@ def cmd_sync(args: argparse.Namespace) -> int:
             lines += [f"  {line}" for line in log.splitlines()]
         if st["dirty"]:
             lines.append(f"  ! uncommitted files will NOT be pushed: {', '.join(st['dirty'])}")
-        lines.append("Run jeff sync --apply to push." if st["unpushed"] else "Nothing to push.")
+        lines.append("Run jeff sync --apply to bring in memories saved on other machines and push yours.")
         emit(args, {"mode": "preview", **st}, "\n".join(lines))
-        return 0
-    if not st["unpushed"]:
-        emit(args, {"mode": "noop", **st}, "[JEFF] Nothing to push. A no-op is a no-op.")
         return 0
     try:
         gitops.run(root, "fetch", "-q", "origin")
-        try:
-            gitops.run(root, "merge-base", "--is-ancestor", "origin/main", "HEAD")
-        except gitops.GitError as e:
-            if "origin/main" in gitops.run(root, "branch", "-r"):
-                raise JeffError("SYNC_BLOCKED", "remote main has commits the journal does not; resolve by hand (JEFF never force-pushes)") from e
+    except gitops.GitError as e:
+        raise JeffError("SYNC_BLOCKED", f"could not reach {st['url']}; your memories are safe locally: {e}") from e
+    merged = _bring_in(j, root)
+    st = sync_state(root)
+    if not st["unpushed"]:
+        mode = "pulled" if merged["incoming"] else "noop"
+        text = (f"[JEFF] Brought in {merged['incoming']} commit(s) from {st['url']} ({merged['how']}). Nothing to push."
+                if merged["incoming"] else "[JEFF] Nothing to push or bring in. A no-op is a no-op.")
+        emit(args, {"mode": mode, **merged, **st}, text)
+        return 0
+    try:
         gitops.run(root, "push", "origin", "main")
     except gitops.GitError as e:
         raise JeffError("SYNC_BLOCKED", f"push failed, your memories are safe locally: {e}") from e
-    emit(args, {"mode": "pushed", "pushed": st["unpushed"], "url": st["url"]},
-         f"[JEFF] Pushed {st['unpushed']} commit(s) to {st['url']}. Buzz.")
+    brought = f"Brought in {merged['incoming']} commit(s) ({merged['how']}), then pushed" if merged["incoming"] else "Pushed"
+    emit(args, {"mode": "pushed", "pushed": st["unpushed"], "url": st["url"], **merged},
+         f"[JEFF] {brought} {st['unpushed']} commit(s) to {st['url']}. Buzz.")
     return 0
+
+
+# Files that may conflict when two machines both saved memories, and how JEFF settles them. Every memory is its own
+# file, so anything else in conflict means both machines changed the same memory: that is left to the owner.
+AUTO_RESOLVE = ("INDEX.md", "feedback.jsonl")
+
+
+def _bring_in(j: Journal, root: Path) -> dict[str, Any]:
+    """Bring in memories saved on other machines. History is never rewritten: a fast-forward when possible, else one
+    merge commit. A conflict outside AUTO_RESOLVE aborts the merge and leaves the journal exactly as it was."""
+    try:
+        gitops.run(root, "rev-parse", "--verify", "-q", "refs/remotes/origin/main")
+    except gitops.GitError:
+        return {"incoming": 0, "how": None}
+    incoming = int(gitops.run(root, "rev-list", "--count", "HEAD..origin/main").strip())
+    if not incoming:
+        return {"incoming": 0, "how": None}
+    dirty = gitops.dirty_files(root)
+    if dirty:
+        raise JeffError("SYNC_BLOCKED", f"uncommitted files in the journal ({', '.join(dirty)}); commit or remove them first")
+    try:
+        gitops.run(root, "merge", "--ff-only", "-q", "origin/main")
+        return {"incoming": incoming, "how": "fast-forward"}
+    except gitops.GitError:
+        pass
+    message = "jeff: bring in memories from another machine"
+    try:
+        gitops.run(root, "merge", "--no-ff", "--no-edit", "-q", "-m", message, "origin/main")
+    except gitops.GitError:
+        conflicts = gitops.run(root, "diff", "--name-only", "--diff-filter=U").split()
+        others = sorted(set(conflicts) - set(AUTO_RESOLVE))
+        if not conflicts or others:
+            gitops.run(root, "merge", "--abort")
+            raise JeffError("SYNC_BLOCKED", "both machines changed " + (", ".join(others) or "the same files")
+                            + f"; nothing was changed. Resolve by hand in {root} (JEFF never force-pushes).") from None
+        if "feedback.jsonl" in conflicts:  # append-only: keep every line from both sides, ours first
+            ours = gitops.run(root, "show", ":2:feedback.jsonl").splitlines()
+            theirs = gitops.run(root, "show", ":3:feedback.jsonl").splitlines()
+            lines = list(dict.fromkeys(line for line in ours + theirs if line.strip()))
+            (root / "feedback.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+        if "INDEX.md" in conflicts:
+            j.write_index(j.load_notes())
+        gitops.run(root, "add", "--", *conflicts)
+        gitops.run(root, "commit", "-q", "--no-edit")
+    j.write_index(j.load_notes())  # generated: rebuild it from both machines' memories
+    gitops.commit_paths(root, ["INDEX.md"], "jeff: refresh INDEX.md after bringing in memories")
+    return {"incoming": incoming, "how": "merged"}
 
 
 # ---------------- dream ----------------
@@ -501,6 +552,73 @@ def cmd_install_hook(args: argparse.Namespace) -> int:
     return 0
 
 
+MCP_CLIENTS = {
+    "cursor": (Path(".cursor") / "mcp.json", "Cursor"),
+    "gemini": (Path(".gemini") / "settings.json", "Gemini CLI"),
+}
+
+
+def _read_json_settings(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    raw = path.read_text(encoding="utf-8-sig")
+    try:
+        data = json.loads(raw) if raw.strip() else {}
+    except json.JSONDecodeError as e:
+        raise JeffError("INVALID_INPUT", f"{path} is not valid JSON ({e.msg}); fix it first, JEFF will not touch it") from e
+    if not isinstance(data, dict):
+        raise JeffError("INVALID_INPUT", f"{path} is not a JSON object; JEFF will not touch it")
+    return data
+
+
+def cmd_install_mcp(args: argparse.Namespace) -> int:
+    """Register `jeff mcp` with an MCP client that keeps servers under "mcpServers" in a JSON file (Cursor, Gemini
+    CLI, or any file given with --config). Preview by default; --apply writes it after a backup. Claude Code and
+    Codex have their own commands: `claude mcp add jeff -s user -- jeff mcp`, `codex mcp add jeff -- jeff mcp`."""
+    import shutil
+
+    if args.config:
+        path, label = Path(args.config).expanduser(), "this MCP client"
+    else:
+        rel, label = MCP_CLIENTS[args.client]
+        path = Path.home() / rel
+    settings = _read_json_settings(path)
+    servers = settings.get("mcpServers", {})
+    if not isinstance(servers, dict):
+        raise JeffError("INVALID_INPUT", f'"mcpServers" in {path} is not an object; JEFF will not touch it')
+    # GUI apps often start without your shell's PATH, so use the full path to jeff when it can be found.
+    entry = {"command": shutil.which("jeff") or "jeff", "args": ["mcp"]}
+    new = copy.deepcopy(settings)
+    if args.remove:
+        if "jeff" not in servers:
+            say(f"[JEFF] No JEFF server in {path}. Nothing to remove.")
+            return 0
+        del new["mcpServers"]["jeff"]
+        if not new["mcpServers"]:
+            del new["mcpServers"]
+        change = f"remove the JEFF MCP server from {label}"
+    else:
+        if "jeff" in servers:
+            say(f"[JEFF] {label} already has an MCP server named 'jeff' in {path}; left as it is.")
+            return 0
+        new.setdefault("mcpServers", {})["jeff"] = entry
+        change = f"register 'jeff mcp' with {label} (tools: recall, sniff, why, get, log with approval, status)"
+    if not args.apply:
+        say(f"[JEFF] Preview (nothing changed): {change}")
+        say(f"  file: {path}" + ("" if path.exists() else " (will be created)"))
+        if not args.remove:
+            say("  adds: " + json.dumps({"jeff": entry}))
+        say("Run again with --apply to write it" + (" (a backup is kept next to it)." if path.exists() else "."))
+        return 0
+    if path.exists():
+        path.with_name(path.name + ".jeff-backup").write_bytes(path.read_bytes())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(new, indent=2) + "\n", encoding="utf-8")
+    say(f"[JEFF] Done: {change}. Restart {label} to load it.")
+    say(f"  file: {path}" + (f" · backup: {path.name}.jeff-backup" if path.with_name(path.name + '.jeff-backup').exists() else ""))
+    return 0
+
+
 def cmd_mcp(args: argparse.Namespace) -> int:
     from .mcp import serve
 
@@ -574,6 +692,12 @@ def register(sub, add) -> None:
     sp.add_argument("--apply", action="store_true", help="write the settings file (default: preview)")
     sp.add_argument("--remove", action="store_true", help="take the hook out again")
     sp.add_argument("--settings", help="settings file (default: ~/.claude/settings.json, or ~/.codex/hooks.json with --codex)")
+    sp = add("install-mcp", cmd_install_mcp, "Register JEFF's MCP server with Cursor or Gemini CLI (preview first).",
+             json_flag=False)
+    sp.add_argument("client", choices=sorted(MCP_CLIENTS), nargs="?", default="cursor")
+    sp.add_argument("--config", help="any other client's JSON config that lists servers under \"mcpServers\"")
+    sp.add_argument("--apply", action="store_true", help="write the config file (default: preview)")
+    sp.add_argument("--remove", action="store_true", help="take JEFF out again")
     sp = add("rate", cmd_rate, "Rate a memory (good/bad/wrong); the fly learns from it.")
     sp.add_argument("id")
     sp.add_argument("action", choices=("good", "bad", "wrong"))
@@ -593,8 +717,9 @@ def register(sub, add) -> None:
     sp = add("sniff", cmd_sniff, "Smell the current project and show what JEFF remembers about it.", project=True)
     sp.add_argument("--limit", type=int, default=5)
     sp.add_argument("--hook", action="store_true", help="compact output for a SessionStart hook")
-    sp = add("sync", cmd_sync, "Preview or push journal commits to its private remote (never force).")
-    sp.add_argument("--apply", action="store_true", help="push (default: preview)")
+    sp = add("sync", cmd_sync, "Sync the journal with its private remote: bring in other machines' memories, push "
+             "yours (never forces, never rewrites history).")
+    sp.add_argument("--apply", action="store_true", help="bring in and push (default: preview)")
     sp.add_argument("--set-remote", metavar="URL", help="add the private remote 'origin' once")
     sp = add("dream", cmd_dream, "Offline consolidation: duplicates, contradictions, stale tasks (proposals only).")
     sp.add_argument("--max", type=int, default=300, help="examine at most this many recent memories")

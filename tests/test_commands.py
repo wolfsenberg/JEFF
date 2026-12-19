@@ -192,22 +192,55 @@ def test_sync_pushes_once_then_noop(env, capsys):
     assert gitops.run(remote, "rev-parse", "main").strip() == remote_head
 
 
-def test_sync_blocks_on_divergence_without_force(env, capsys, tmp_path):
+def _other_machine(env, tmp_path, remote):
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "-q", str(remote), str(other)], check=True)
+    return other
+
+
+def test_sync_brings_in_memories_from_another_machine(env, capsys, tmp_path):
     remote = bare(env)
     journal = env / "journal"
     gitops.run(journal, "remote", "add", "origin", str(remote))
     cli.main(["sync", "--apply"])
-    other = tmp_path / "other"
-    subprocess.run(["git", "clone", "-q", str(remote), str(other)], check=True)
-    (other / "x.txt").write_text("someone else", encoding="utf-8")
-    gitops.run(other, "add", "x.txt")
-    gitops.run(other, "commit", "-q", "-m", "elsewhere")
+    other = _other_machine(env, tmp_path, remote)
+    (other / "notes").mkdir(exist_ok=True)
+    (other / "notes" / "from-laptop.md").write_text("saved on the laptop", encoding="utf-8")
+    (other / "feedback.jsonl").write_text('{"id": "laptop"}\n', encoding="utf-8")
+    gitops.run(other, "add", "-A")
+    gitops.run(other, "commit", "-q", "-m", "laptop memory")
     gitops.run(other, "push", "-q", "origin", "main")
+    log(env, NOTES)  # this machine saved too: the histories diverge
+    (journal / "feedback.jsonl").write_text('{"id": "desktop"}\n', encoding="utf-8")
+    gitops.commit_paths(journal, ["feedback.jsonl"], "desktop feedback")
+    before = gitops.run(journal, "rev-list", "HEAD").split()
+    _, r = out_json(capsys, ["sync", "--apply"])
+    assert r["mode"] == "pushed" and r["how"] == "merged" and r["incoming"] == 1
+    assert (journal / "notes" / "from-laptop.md").exists() and len(ids()) == 3
+    feedback = (journal / "feedback.jsonl").read_text(encoding="utf-8")
+    assert '"desktop"' in feedback and '"laptop"' in feedback  # append-only file: both sides kept
+    assert set(before) <= set(gitops.run(journal, "rev-list", "HEAD").split())  # no commit rewritten
+    assert gitops.run(remote, "rev-parse", "main").strip() == gitops.run(journal, "rev-parse", "HEAD").strip()
+
+
+def test_sync_stops_when_both_machines_changed_the_same_memory(env, capsys, tmp_path):
+    remote = bare(env)
+    journal = env / "journal"
     log(env, NOTES)
-    remote_head = gitops.run(remote, "rev-parse", "main").strip()
+    gitops.run(journal, "remote", "add", "origin", str(remote))
+    cli.main(["sync", "--apply"])
+    other = _other_machine(env, tmp_path, remote)
+    note = next((journal / "notes").rglob("*.md")).relative_to(journal).as_posix()
+    (other / note).write_text("laptop edit", encoding="utf-8")
+    gitops.run(other, "commit", "-q", "-am", "laptop edit")
+    gitops.run(other, "push", "-q", "origin", "main")
+    (journal / note).write_text("desktop edit", encoding="utf-8")
+    gitops.commit_paths(journal, [note], "desktop edit")
+    head, remote_head = (gitops.run(journal, "rev-parse", "HEAD").strip(), gitops.run(remote, "rev-parse", "main").strip())
     assert cli.main(["sync", "--apply"]) == 9  # SYNC_BLOCKED
+    assert gitops.run(journal, "rev-parse", "HEAD").strip() == head and not gitops.dirty_files(journal)
     assert gitops.run(remote, "rev-parse", "main").strip() == remote_head  # nothing overwritten
-    assert len(ids()) == 3  # memories safe locally
+    assert (journal / note).read_text(encoding="utf-8") == "desktop edit"
 
 
 # ---------- dream ----------

@@ -142,3 +142,23 @@ def test_install_hook_for_codex(env, monkeypatch):
     data = json.loads((home / ".codex" / "hooks.json").read_text(encoding="utf-8"))
     assert data["hooks"]["SessionStart"][0]["hooks"][0]["command"] == "jeff sniff --hook"
     assert not (home / ".claude").exists()
+
+
+def test_install_mcp_previews_then_writes_and_removes(tmp_path, capsys):
+    cfg = tmp_path / "mcp.json"
+    cfg.write_text(json.dumps({"mcpServers": {"other": {"command": "x"}}, "theme": "dark"}), encoding="utf-8")
+    assert cli.main(["install-mcp", "--config", str(cfg)]) == 0
+    assert "jeff" not in json.loads(cfg.read_text(encoding="utf-8"))["mcpServers"]  # preview changes nothing
+    assert cli.main(["install-mcp", "--config", str(cfg), "--apply"]) == 0
+    data = json.loads(cfg.read_text(encoding="utf-8"))
+    assert data["mcpServers"]["jeff"]["args"] == ["mcp"] and data["mcpServers"]["other"] and data["theme"] == "dark"
+    assert (tmp_path / "mcp.json.jeff-backup").exists()
+    assert cli.main(["install-mcp", "--config", str(cfg), "--remove", "--apply"]) == 0
+    assert json.loads(cfg.read_text(encoding="utf-8")) == {"mcpServers": {"other": {"command": "x"}}, "theme": "dark"}
+
+
+def test_install_mcp_refuses_broken_json(tmp_path):
+    cfg = tmp_path / "settings.json"
+    cfg.write_text("{oops", encoding="utf-8")
+    assert cli.main(["install-mcp", "--config", str(cfg), "--apply"]) != 0
+    assert cfg.read_text(encoding="utf-8") == "{oops"
