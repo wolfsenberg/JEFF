@@ -2,6 +2,15 @@
 
 All notable changes to JEFF. Measured results live in [evaluations/reports](evaluations/reports/).
 
+## Unreleased
+
+- `jeff sync --apply` brings in memories saved on other machines before pushing. It fast-forwards or makes one merge
+  commit, never rewrites history, rebuilds `INDEX.md` and keeps both sides of `feedback.jsonl`. It stops without
+  changing anything if two machines changed the same memory.
+- `jeff install-mcp cursor|gemini` (or `--config FILE`) registers the MCP server, with a preview first, a backup and
+  `--remove`.
+- CONTRIBUTING.md, SECURITY.md and issue templates.
+
 ## 0.2.1 (2026-12-17)
 
 - First release on PyPI as `jeff-memory`: `uv tool install jeff-memory` or `pipx install jeff-memory`. The command is

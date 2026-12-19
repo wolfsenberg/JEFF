@@ -106,7 +106,9 @@ wiring, and results are published whether the fly wins or loses.
 
 ## Phase 5: showpieces and sync
 
-- [x] `/jeff-sync`: preview, `--set-remote`, `--apply`; never forces, blocks on divergence
+- [x] `/jeff-sync`: preview, `--set-remote`, `--apply`; never forces; brings in other machines' memories (fast-forward or one merge commit), stops on a conflicting memory
+- [x] `jeff install-mcp cursor|gemini|--config` (preview, backup, remove)
+- [x] CONTRIBUTING.md, SECURITY.md, issue templates
 - [ ] `/jeff-scan`: profile brain-scan image from real runs
 - [ ] `/jeff-fly`: flygym (NeuroMechFly v2) virtual fly odor-navigation video
 

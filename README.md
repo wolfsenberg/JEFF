@@ -191,7 +191,7 @@ jeff install-hook                       # optional: preview a session-start hook
 jeff doctor
 ```
 
-The package is called `jeff-memory`; the command is `jeff`.
+The package is called `jeff-memory`; the command is `jeff`. **Not on PyPI yet:** the first upload is pending, so install from source (below) until `pip index versions jeff-memory` finds it.
 
 ### From source, with uv
 
@@ -225,8 +225,14 @@ The journal is a normal git repo with no remote. Create a **private** repository
 ```sh
 jeff sync --set-remote https://github.com/<you>/jeff-journal.git
 jeff sync            # preview what would be pushed
-jeff sync --apply    # push; never forces, and stops if the remote has diverged
+jeff sync --apply    # bring in memories saved on other machines, then push yours
 ```
+
+Several machines can share one journal. `jeff sync --apply` first brings in what the others saved. It never rewrites
+history: it fast-forwards when it can and otherwise makes one merge commit. Every memory is its own file, so the
+only files both machines touch are the generated `INDEX.md`, which is rebuilt, and the append-only `feedback.jsonl`,
+where both sides' lines are kept. If both machines changed the *same* memory, sync stops, changes nothing, and
+leaves that to you. It never force-pushes.
 
 Commits count on your contribution graph when the author email is linked to your GitHub account, the repository is not a fork and the commits are on the default branch. For a private journal, turn on *Contribution settings → Private contributions* on your profile.
 
@@ -248,18 +254,21 @@ Save in Claude Code, recall in Codex, Cursor or Gemini CLI: every agent reads th
 | --- | --- | --- |
 | Claude Code | `/jeff-*` skills | `jeff install-skills` |
 | Codex | `$jeff-*` skills | `jeff install-skills --codex` |
-| Any MCP client (Cursor, Gemini CLI, VS Code Copilot, Claude Code, Codex, ...) | `jeff mcp` server: `jeff_recall`, `jeff_sniff`, `jeff_get`, `jeff_log`, `jeff_status` | below |
+| Any MCP client (Cursor, Gemini CLI, VS Code Copilot, Claude Code, Codex, ...) | `jeff mcp` server: `jeff_recall`, `jeff_sniff`, `jeff_why`, `jeff_get`, `jeff_log`, `jeff_status` | below |
 
 ```sh
 claude mcp add --scope user jeff -- jeff mcp      # Claude Code
 codex mcp add jeff -- jeff mcp                    # Codex
 ```
 
-For Cursor (`~/.cursor/mcp.json`) and Gemini CLI (`~/.gemini/settings.json`):
-
-```json
-{ "mcpServers": { "jeff": { "command": "jeff", "args": ["mcp"] } } }
+```sh
+jeff install-mcp cursor             # preview the change to ~/.cursor/mcp.json
+jeff install-mcp cursor --apply     # write it (a backup is kept); --remove --apply takes it out
+jeff install-mcp gemini --apply     # Gemini CLI: ~/.gemini/settings.json
+jeff install-mcp --config <file>    # any other client that lists servers under "mcpServers"
 ```
+
+`install-mcp` writes the full path to `jeff`, because desktop apps often start without your shell's PATH.
 
 What is guaranteed, and what is not:
 
@@ -306,7 +315,7 @@ In Claude Code, invoke skills as `/jeff-log`; in Codex, use `$jeff-log`. The ski
 | `/jeff-why` | `jeff why "topic"` | How a decision evolved: every version, when, from which agent, and why | Working |
 | `/jeff-rewind` | `jeff rewind "topic" --date YYYY-MM-DD` | What you believed about a topic on an earlier date | Working |
 | `/jeff-dream` | `jeff dream` | Read-only report: near-duplicates, conflicting decisions, stale tasks | Working |
-| `/jeff-sync` | `jeff sync [--set-remote URL] [--apply]` | Preview, then push journal commits to your private remote (never forces) | Working |
+| `/jeff-sync` | `jeff sync [--set-remote URL] [--apply]` | Preview, then bring in other machines' memories and push yours to your private remote (never forces) | Working |
 
 Additional terminal commands:
 
@@ -319,6 +328,7 @@ Additional terminal commands:
 | `jeff install-skills --codex` | Install skills for Claude Code and Codex |
 | `jeff install-hook [--codex] [--apply]` | Preview or install a session-start hook; add `--remove --apply` to remove it |
 | `jeff mcp` | Start the MCP server over stdio |
+| `jeff install-mcp [cursor\|gemini] [--config FILE] [--apply] [--remove]` | Preview or register the MCP server with Cursor, Gemini CLI or another MCP client |
 | `jeff brain [info\|download\|build]` | Inspect the fly circuit, fetch pinned FlyWire data or build the mushroom body |
 | `jeff semantic [info\|download]` | Show or fetch the optional local embedding model for meaning search |
 | `jeff lab` | Benchmark fly search against keyword search and shuffled wiring |
@@ -462,6 +472,7 @@ Project layout:
 - [evaluations/reports/](evaluations/reports/) — measured benchmark reports
 - [docs/research/backup-brain-and-github-activity.md](docs/research/backup-brain-and-github-activity.md) — why markdown + git instead of a database, and GitHub contribution rules
 - [AGENTS.md](AGENTS.md) — conventions for AI agents working on this repo
+- [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) — how to contribute and how to report a vulnerability
 
 ## License
 
